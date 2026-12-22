@@ -8,7 +8,7 @@ Install across the guild for in-game replies. You can still add people who use a
 
 1. Open `/raidrecall` and select **Raid board**. Choose the server week and team. The board covers this week and four more. An unpublished team has no shared counts.
 2. Select a listed opening to fill in its role, class and specialization, or choose **Sign up**. Verify that you can actually play the role. Choose **Core**, **Bench** or **Either**. For open text, use the leader's spelling.
-3. Select **Send signup**. Read the reply above **My signup** on the board. Open that button to edit or withdraw. The application goes to the publishing character. It does not invite you to a live group.
+3. Select **Send signup**. Read the reply beside **My signup** on the board. Open that button to edit or withdraw. The application goes to the publishing character. It does not invite you to a live group.
 4. If your plans change, use **Withdraw** and confirm. The leader reviews the seat manually. Contact them directly for a late change.
 
 | Status | What to do |

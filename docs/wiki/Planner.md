@@ -8,7 +8,7 @@ Each Monday-to-Sunday week has four ten-player Barrow Deeps teams, two twenty-pl
 2. Copy the [runtime folder](../../RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc` directly inside it. A GitHub source archive has an outer repository folder. Only install the inner folder containing the manifest.
 3. Start Forever, enable **Raid Recall**, log in and enter `/raidrecall`. Members see **Raid board**. Check the day and server time. The guild master assigns management access under **Raid board → Permissions**. Once authorized, select your team and **Manage team**. Unguilded planners can start in **Raid week**.
 
-To roll back, close WoW, move just the new add-on folder outside AddOns and restore your previous copy if one exists. Keep per-character settings. This alpha introduces save format 1. It cannot import the offline browser study. If a different save version is detected, return to a compatible build and keep a backup.
+To roll back, close WoW, move just the new add-on folder outside AddOns and restore your previous copy if one exists. Keep per-character settings. This alpha keeps save format 1 from the first alpha. It cannot import the offline browser study. If a different save version is detected, return to a compatible build and keep a backup.
 
 ## Build a lineup
 
@@ -36,7 +36,7 @@ Drag a name onto another seat, or open the player and choose **Move / swap**. Us
 3. **Review announcement** shows the draft and previous preparation. Choose one joined channel where recruitment is permitted, then **Open in chat**. Recheck the destination after changing zones. If channel or chat access is uncertain, use **Copy text** and select the recipient manually. Keep the message to one line and 240 bytes or fewer. Avoid commands, links and formatting.
 4. Press **Enter in game chat** only when ready to post. A preparation time tells you when you opened or copied a draft. Check actual chat before repeating it. A zone change, reload or reconnect never posts an announcement.
 
-To resume after a normal logout, sign back in on the same character. Check the selected week, then open the same team and seat. The first opening in a new server week returns to **Raid week**. Use the week arrows for earlier records. Past dates are closed to recruitment.
+To resume after a normal logout, sign back in on the same character. Check the selected week, then open the same team and seat. At the start of a new server week, unguilded planners and managers of all seven teams return to **Raid week**. Other members return to **Raid board**. Use the planner's week arrows for earlier records. Past dates are closed to recruitment.
 
 ### Bring back a guest
 

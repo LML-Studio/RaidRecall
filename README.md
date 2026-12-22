@@ -4,7 +4,7 @@
 
 **Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and review previous attempts to contact a guest before reaching out.
 
-**WoW Forever only · 0.1.0-alpha.3 · Source build.** [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
+**WoW Forever only · 0.1.0-alpha.3 · Source build.** [Preview the alpha](#preview-the-alpha) · [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
 
 Guild members can publish or receive raid information according to their **team permissions**. On login, the add-on can sync published needs and retry pending applications with other clients in the game. **Invite now** can request a live group invitation. Ordinary chat messages require you to review the destination and press Enter.
 
