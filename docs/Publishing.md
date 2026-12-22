@@ -1,6 +1,6 @@
-# Distribution planning · Unpublished
+# Distribution planning · 0.1.0-alpha.1
 
-The project is in design review. Do not upload the prototype, its mock player data or this repository as a game add-on. No CurseForge project, slug, ZIP, approval, license selection, GitHub release or game version certification is implied by this document.
+This page prepares the first Forever alpha. A source revision, an installable archive, a tagged release and an approved listing have separate checks. A public download, a reserved slug and native certification are all unconfirmed here.
 
 ## Identity
 
@@ -9,45 +9,58 @@ The project is in design review. Do not upload the prototype, its mock player da
 | Public title | Raid Recall – Roster & Recruitment |
 | Short name / repository | Raid Recall · [LML-Studio/RaidRecall](https://github.com/LML-Studio/RaidRecall) |
 | Proposed project slug | `raid-recall`, unreserved |
-| Planned folder / manifest | `RaidRecall/RaidRecall.toc` |
-| Proposed namespace / saved data | Local add-on namespace, `RaidRecallDB` with versioned schema |
-| Planned binding | Raid Recall → Toggle planner, initially unbound |
-| Sole proposed slash command | `/raidrecall` |
-| Current artifact | Concept 01 · interactive browser study |
-| Proposed first test / package | `0.1.0-alpha.1` · `RaidRecall-0.1.0-alpha.1.zip` only after an actual client build exists |
-| Target | WoW Forever. Verify current build and interface before packaging. |
+| Folder / manifest | [RaidRecall/RaidRecall.toc](../RaidRecall/RaidRecall.toc) |
+| Data | `RaidRecallDB`, schema 1 per character |
+| Entry points | `/raidrecall` and **Raid Recall → Toggle Raid Recall**, initially unbound |
+| Toggle / named frames | `RaidRecall_Toggle`, `RaidRecallPlanner`, `RaidRecallRecruitDock`, `RaidRecallDialog` |
+| Source version / intended filename | `0.1.0-alpha.1` · `RaidRecall-0.1.0-alpha.1.zip` |
+| Target | WoW Forever 1.60.1.71542, interface 16001. Recheck before distribution. |
+| Revision | Record the exact source commit and archive SHA-256 with the candidate. |
 
-## Draft listing to adapt after native verification
+## Listing drafts
 
-**Summary**
+Use the following English copy only after reviewing the [native checks](Verification.md). Match the client build, languages and disclosures to the evidence before uploading.
 
-Plan multiple raid teams, pick up recruiting where you left off and bring trusted guests back for the next raid.
+### Summary
 
-**Description**
+Plan seven raid teams, reopen saved recruitment drafts and bring trusted guests back for the next raid night.
 
-Raid Recall helps a raid leader see the whole week before opening a single group. Compare planned rosters, check-ins, open roles and reserves across 10-, 20- and 40-player raids.
+### Description
 
-Choose the team that needs help. Review the saved search, check when you last contacted a suitable guest and prepare a message for one destination. Reuse your regular player pools for the next raid night and collect fresh replies. Review bench rotations before changing the plan.
+Raid Recall helps one raid leader manage four Barrow Deeps groups, two Hyjal Summit teams and an Onyxia raid in WoW Forever. Compare planned seats, attendance and reserves across the week. Paste sign-ups, preview the assignments and move players between groups in your plan.
 
-Open the planner with `/raidrecall` or assign a key under Raid Recall. There is no minimap button.
+A team short on healers? Save the role, class or specialization. Keep the search open in a small window while you play. Review a former guest's last contact before reaching out. You choose one destination and press Enter in game chat to send. A separate **Invite now** confirmation can request a live group invitation when permitted.
 
-**Editorial check** — Keep only delivered features before submitting. Replace any unsupported wording with tested limitations. Specify exact client, supported languages, data ownership, migration, known problems and credits. Never present calendar integration, automatic reminders or invitation delivery as available before native validation.
+Prepare another week from standing player pools. Record replies, place available players and review bench suggestions. Only the leader needs the add-on. Plans, guest visits and contact details are saved per character. The add-on does not store whisper text or send automatic reminders. There is no Discord or calendar synchronization.
+
+Install the **RaidRecall** folder under `_forever_/Interface/AddOns/` while the game is closed. Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. There is no minimap button. Settings include reduced motion, sound controls, opaque windows and a choice of languages. English is the default. Partial translations cover French, Spanish, German, Brazilian Portuguese, Russian and simplified and traditional Chinese. Font coverage depends on your client.
+
+### Changelog
+
+First Forever alpha. Adds week and ledger views, roster import, attendance, bench suggestions, reusable player pools, per-date replies, a detachable recruitment window and private guest history. This build introduces a per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
+
+## Reproduce the source package
+
+From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.1.zip`. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
 
 ## Artwork and gallery
 
+The following [weekly overview](gallery/alpha-hover2.png), [saved search](gallery/alpha-resume.png), [detached window](gallery/alpha-mini.png), [trusted guest](gallery/alpha-profile.png) and [completed team](gallery/alpha-closed.png) are offline layouts derived from the alpha's Lua and media. Use them to plan the corresponding client captures. The earlier browser mock-ups below document the original study.
+
 - [400 × 400 PNG avatar](gallery/avatar.png) · [Vector source](../concept/horn.svg). An original gold horn turns back into an arrow.
 - [Project banner](gallery/banner.png) · [Layout source](press.html). The valley and triptych were generated for this concept using OpenAI ImageGen. Original vector, layout and browser audio preview were created for this project. No game art, player data or bundled fonts are included.
+- [Runtime media](../RaidRecall/Media) — The horn and raid banners use the project artwork above. The add-on also includes original panel and highlight textures and three synthesized sound cues. Text uses client fonts. No font files are bundled.
 - [Raid week](gallery/standards.png) — Locate a vacancy in any of seven teams.
 - [Upcoming weeks](gallery/upcoming.png) — Prepare the next set of teams from regular player pools.
 - [Recruitment](gallery/recall.png) — Check previous contact before approaching a guest.
 - [Full roster](gallery/full.png) — See the last vacancy close without changing attendance.
 
-**Required disclosure for these images** — Concept previews with fictional data and AI-generated background illustrations. No in-game capture. Replace with accurate native views before launch. Confirm rights, license and current [moderation policies](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies) before reuse.
+**Disclosure for gallery previews** — Concept previews with fictional data and AI-generated background illustrations. No in-game capture. Replace with accurate native views before launch. Confirm rights, license and current [moderation policies](https://support.curseforge.com/support/solutions/articles/9000197279-moderation-policies) before reuse.
 
-## First release gates
+## Before public distribution
 
 1. Verify project ownership and title acceptance, license, English copy and current [submission requirements](https://support.curseforge.com/support/solutions/articles/9000199552-project-submission-guide-and-tips). Confirm the [Blizzard add-on policy](https://us.forums.blizzard.com/en/wow/t/ui-add-on-development-policy/24534/1). No in-game ads, donation prompts or automatic chat campaigns.
 2. Close the [native test matrix](Verification.md). Keep the latest validated Forever build, source commit and tested scenarios with the release. Confirm branch checks and actual merge before tagging. Separate a prototype, a pre-release and a stable release.
 3. Assemble a clean distribution directory including only the runtime, licensed assets and necessary notices. Use one top-level folder with matching manifest. Exclude screenshots, drafts, diagnostics, website files, repository metadata, test data and settings. Check the [WoW packaging guidance](https://support.curseforge.com/support/solutions/articles/9000196615-known-issues).
 4. Compare every path and SHA-256 against a separately prepared distribution. Check references, directory case, CRCs, clean extraction, upgrade and rollback. Retest from that exact archive. Link release notes to the same build and verify any published download by reading back its hash.
-5. Choose the actual [CurseForge file type](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields) and verified game version. Select third-party distribution intentionally. The current mandate ends at preparation. A merged pull request is independent of platform submission and moderation.
+5. Choose the actual [CurseForge file type](https://support.curseforge.com/support/solutions/articles/9000197242-file-project-types-and-additional-fields) and verified game version. Select third-party distribution intentionally. A merged pull request is independent of platform submission and moderation.

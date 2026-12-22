@@ -1,8 +1,43 @@
-# What was verified
+# Verification
 
-## Concept 01
+## 0.1.0-alpha.1 · WoW Forever
 
-The reviewed design lives in [the offline prototype](../concept/index.html). The [check script](../tests/concept.cjs) works against the actual HTML in a fresh headless Edge context with fictional data. See [reproduction steps](../CONTRIBUTING.md). This is a design study, not client acceptance.
+**Target for first trials** — Forever 1.60.1.71542, interface 16001. Native acceptance is pending. Recheck the active build and source revision for every trial. A matching folder, passing simulation or downloaded archive establishes only the specific check performed.
+
+### Offline coverage
+
+Run [the checks](../CONTRIBUTING.md#run-the-checks) from the repository root. These tests load the add-on code with simulated game services and fictional people. Each stops on a failed assertion.
+
+| Suite | What to reproduce |
+| --- | --- |
+| [Planner](../tests/planner.lua) | Load the manifest, toggle the planner, visit each team, change settings, exercise hover and reduced motion, pin a search, hide the main window, roll over to a new week. |
+| [Roster](../tests/roster.lua) | Review imports, keep 25 sign-ups for 20 seats, prevent incompatible fills, exchange seats, undo, correct attendance and test unavailable group data. |
+| [Schedule](../tests/schedule.lua) | Keep 28 team dates independent, apply one exception, check overlap, preserve replies on undo and place available players. |
+| [Recruitment](../tests/recruit.lua) | Check a channel change, a multipart name, a pinned search after assignment, stale weeks, repeat attempts and invitation permissions. |
+| [Languages](../tests/locales.lua) | Check each translation row, raw name handling, supported locale codes and fallback to English. Actual glyphs and line widths need a client. |
+
+### First client trial
+
+1. Use [the installation steps](wiki/Planner.md#install-update-or-roll-back). Locate the listing, icon, slash command and optional binding. Toggle twice. Confirm no minimap launcher appears.
+2. On a future date, create a single vacancy and edit the draft. Detach it. Check that the planner hides. Move the mini window. Review the draft, then cancel without pressing Enter in chat. Check that no message or invitation was sent.
+3. Reload, reopen and check the exact team, date, seat, text and panel placement. Repeat through a normal logout and reconnect. Confirm an unrelated team is unchanged. On weekly rollover, verify that the old search is never sent or copied into the new week.
+
+### Additional native checks
+
+| Scenario | Evidence to capture |
+| --- | --- |
+| Read group and paste | Names with surnames, unreadable identity, missing role, guild member and guest, a duplicate on another team, no inferred specialization or live regrouping |
+| Attendance and rotation | Separate assigned, checked in and online. Record a partial run, voluntary absence and forced rotation. Reverse one mistaken absence. Confirm no duplicate credit. |
+| Chat and invitations | Joined channels in two different zones, stale destination, existing chat text, unavailable permissions, combat, double input and unknown delivery. Use consenting recipients only for a deliberate live test. |
+| Reusable pools | Fresh replies on each future date, previously prepared teams preserved, one person in two pools, single-date correction and calendar open/close without event creation |
+| Presentation | Both windows on bright and dark backgrounds, pointer tracking at low and high frame rates, reduced motion, muted sounds, scale recovery, long names and localized font coverage |
+| Recovery and performance | Protected-action errors, unavailable APIs, save compatibility, prior-version recovery and idle cost with both windows hidden |
+
+For each result, record date, exact client/build, source revision, preconditions, steps, expected state, observed outcome, evidence and limits. Do not attach saved variables, private chat or live rosters. Use [the issue template](../.github/ISSUE_TEMPLATE/problem.md) with fictional names.
+
+## Concept 01 · Historical browser checks
+
+The reviewed design lives in [the offline prototype](../concept/index.html). The [check script](../tests/concept.cjs) works against the actual HTML in a fresh headless Edge context with fictional data. See [reproduction steps](../CONTRIBUTING.md). The observations below apply only to the design study.
 
 | Exercise | Observed in the study |
 | --- | --- |
@@ -17,19 +52,3 @@ The reviewed design lives in [the offline prototype](../concept/index.html). The
 | Views | Check horizontal overflow at 340, 390, 870, 1024, 1366 and 1440 px. Inspect illustrated, dark and bright backgrounds. Check motion-on and reduced states separately. No network requests from the prototype. |
 
 No simultaneous transaction guarantee is claimed for browser storage. This study is for one leader in a local browser. Recheck the visual rhythm and contrast on a real game background. A synthesized preview does not establish native sound quality.
-
-## What still needs a real client
-
-Local reference during research was WoW Forever 1.60.1.71542, interface 16001. Reconfirm the active build for each trial. No game installation, native implementation or add-on save schema ships with Concept 01.
-
-| Native scenario | Evidence required |
-| --- | --- |
-| Load, close and recover | Correct add-on folder, manifest, slash command, optional binding, no minimap icon, actual reload, logout and return |
-| Roster and bench | Distinguish assigned, real membership, present, reserve, disconnected, late, unknown and confirmed absence. No duplicate credit. |
-| Names and roles | Two similar multipart names, guest and guild member, realm handling, missing specialization, no unsolicited role inference |
-| Drafts and channels | Stormwind to Elwynn, stale channel, unavailable membership, denied action, double tap and uncertain delivery. No automatic send. |
-| Calendar | New and copied events, actual invite list before and after, incomplete updates, permissions, team scope, offline member, restart and duplicate suppression |
-| Combat and performance | Protected actions deferred or refused safely, no changes to live groups from planning, no inactive animation cost, readable UI at multiple scales |
-| Recovery | Per-week expiry, bad saved fields, repeatable migration, rollback, overlapping pools and conflicting replies |
-
-Record date, exact client/build, source revision, preconditions, steps, expected state, actual outcome, evidence and limits for every native result. Keep private data out of the repository.
