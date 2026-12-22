@@ -97,6 +97,7 @@ local function opening(t, s, used)
     end
     return best, open
 end
+A.Opening = opening
 local function target(t, s)
     local best, open = opening(t, s)
     if open then return best end
@@ -196,6 +197,7 @@ local function read(fn, ...)
     end
 end
 function A.Snapshot()
+    if R.Guild and R.Guild.dev then return end
     local n, raid = read(GetNumGroupMembers), read(IsInRaid)
     if type(n) ~= "number" or type(raid) ~= "boolean" or n < 1 or n > (raid and 40 or 5) then return end
     if InCombatLockdown then

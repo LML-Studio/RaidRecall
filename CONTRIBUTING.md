@@ -14,6 +14,11 @@ The [manifest](RaidRecall/RaidRecall.toc) targets WoW Forever and loads Lua file
 | [Roster](RaidRecall/Roster.lua) | Sign-up preview, manual group snapshot, assignments, history and bench suggestions |
 | [Recruit](RaidRecall/Recruit.lua) | Seat drafts, pinned search, guest visits, contacts, chat preparation and guarded invitation attempts |
 | [Schedule](RaidRecall/Schedule.lua) | Recurring pools, per-date copies, replies and placement |
+| [Guild](RaidRecall/Guild.lua) and [Permissions](RaidRecall/Permissions.lua) | Authoritative local guild roster, team policy and bounded transport |
+| [Exchange](RaidRecall/Exchange.lua) | Snapshot fragments, private signup decisions and separate live raid checks |
+| [Presence](RaidRecall/Presence.lua) | Version evidence, timeout handling and targeted return checks |
+| [Community](RaidRecall/Community.lua) | Member board, management routes, signup decisions and isolated local preview |
+| [Referrals](RaidRecall/Referrals.lua) | Opt-in dungeon suggestions, expiry and draft review |
 | [Main](RaidRecall/Main.lua) | Add-on load, navigation, week views, settings and toggle |
 
 Keep localization out of persisted role and status keys. Preserve full names, including spaces and surnames. Avoid private message capture, unattended actions and modifications to unrelated game settings. Keep the distinction between a planning action, a chat draft and a real invitation visible in both code and copy.

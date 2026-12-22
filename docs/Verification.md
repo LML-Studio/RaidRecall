@@ -1,6 +1,6 @@
 # Verification
 
-## 0.1.0-alpha.1 · WoW Forever
+## 0.1.0-alpha.2 · WoW Forever
 
 **Target for first trials** — Forever 1.60.1.71542, interface 16001. Native acceptance is pending. Recheck the active build and source revision for every trial. A matching folder, passing simulation or downloaded archive establishes only the specific check performed.
 
@@ -15,6 +15,19 @@ Run [the checks](../CONTRIBUTING.md#run-the-checks) from the repository root. Th
 | [Schedule](../tests/schedule.lua) | Keep 28 team dates independent, apply one exception, check overlap, preserve replies on undo and place available players. |
 | [Recruitment](../tests/recruit.lua) | Check a channel change, a multipart name, a pinned search after assignment, stale weeks, repeat attempts and invitation permissions. |
 | [Languages](../tests/locales.lua) | Check each translation row, raw name handling, supported locale codes and fallback to English. Actual glyphs and line widths need a client. |
+| [Guild](../tests/guild.lua) | Reordered ranks, named grants, insufficient queue space, revoked publisher, changed identity and canceled private requests. |
+| [Exchange](../tests/exchange.lua) | Two synthetic clients, fragmentation, delayed replies, repeated acceptance, offline retry, withdrawal and the live raid version channel. |
+| [Presence](../tests/presence.lua) | Offline positives, returning members, ten-minute limits, combat, opt-out, retained guests and cross-guild separation. |
+| [Referrals](../tests/referrals.lua) | Both permissions, stale party, unknown roles, explicit fallback, expiry, protected values and draft review. |
+
+### Guild trial with consenting players
+
+Use a test guild and two or more clients. Record both client builds and the exact source revision. Leave private names and conversation text out of reports.
+
+1. Start with the guild master and an ordinary member. Verify the member cannot edit. Grant one team, test another, then revoke access during a dialog. Verify both endpoints after reconnection. Check a rank rename and a missing roster.
+2. Publish Hyjal A with two needs. Apply for a specific role, restart the recipient, accept once and update the count. Verify that a withdrawn request leaves the roster for manual review. Check a reschedule, a second publisher and a stale reply.
+3. Test the [version check](Guild.md#check-versions-without-repeated-prompts) with an equipped guest, an offline member and an intentionally silent client. Verify the last positive survives logout. Observe a ten-minute interval with no repeated requests. Check the disabled setting in combat and out.
+4. Confirm the two referral switches. Test an unreadable role, a change of party, a boss before the end, the final reward and manual completion. Cancel the draft and verify no whisper was sent. Keep the trusted guest list private.
 
 ### First client trial
 

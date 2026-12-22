@@ -39,6 +39,7 @@ local function fit(f,txt,size,c,w)
         if width>w then font(f,math.max(11,math.floor(size*w/width)),c) end
     end
 end
+R.FitLabel=fit
 -- Children stay with the parent that owns their draw layer. No global reparenting.
 local function take(p,kind,make)
     local pool=p.rrPool
@@ -239,6 +240,7 @@ function R.Button(p,text,x,y,w,h,fn,style,tip)
     tint(b.glow,primary and "ffd676" or "89e9fa")
     b.tip=tip and R.L(tip) or (b.label.IsTruncated and b.label:IsTruncated() and s or nil)
     b:SetScript("OnClick",function(self,which)
+        if R.AllowAction and not R.AllowAction(self) then return end
         R.Sound("click")
         if fn then fn(self,which) end
     end)
@@ -421,7 +423,11 @@ function R.CloseModal()
         R.Clear(modal.body)
     end
 end
+function R.HasModal() return modal and modal:IsShown() or false end
+local modalToken=0
+function R.ModalToken() return modalToken end
 function R.Modal(title,w,h,build)
+    modalToken=modalToken+1
     R.CloseModal()
     if not modal then
         modal=CreateFrame("Frame","RaidRecallDialog",UIParent)
@@ -441,7 +447,10 @@ function R.Modal(title,w,h,build)
         modal.title=label(canvas)
         modal.title:SetJustifyH("LEFT")
         modal.exit=R.Button(canvas,"x",0,0,32,30,R.CloseModal,"quiet","Close")
-        modal:SetScript("OnHide",function(self) R.Clear(self.body) end)
+        modal:SetScript("OnHide",function(self)
+            R.Clear(self.body)
+            if R.AfterDialog then R.AfterDialog() end
+        end)
         if UISpecialFrames then table.insert(UISpecialFrames,"RaidRecallDialog") end
     end
     local f=modal.canvas
@@ -454,12 +463,15 @@ function R.Modal(title,w,h,build)
     modal:Show()
     build(modal.body)
 end
-function R.Confirm(title,message,accept,fn)
+function R.Confirm(title,message,accept,fn,cancel)
     R.Modal(title,530,184,function(p)
         local f=R.Text(p,message,2,0,526,124,16,C.light)
         f:SetWordWrap(true)
         font(f,16,C.light)
-        R.Button(p,"Cancel",4,138,148,38,R.CloseModal)
+        R.Button(p,"Cancel",4,138,148,38,function()
+            R.CloseModal()
+            if cancel then cancel() end
+        end)
         R.Button(p,accept,290,138,235,38,function() R.CloseModal() fn() end,"gold")
     end)
 end

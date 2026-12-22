@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-alpha.2 · Guild signups
+
+- Give the guild master control of each team's managers by rank or character. Show members a lightweight board.
+- Share dated team needs, offer core and bench preferences and track receipt when clients reconnect. Keep manual entries available.
+- Check responding versions in the guild or live raid. Review one guild reminder before sending it.
+- Suggest an eligible dungeon teammate when both the player and the posting leader opt in. Prepare a private draft for review.
+- Extend translations and retain the first alpha's private planning data. Client trials remain pending. See the [guild guide](docs/Guild.md).
+
 ## 0.1.0-alpha.1 · First Forever source build
 
 - Compare four Barrow Deeps teams, two Hyjal Summit teams and one Onyxia team in a weekly overview or a time-ordered ledger.

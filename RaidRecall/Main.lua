@@ -1,6 +1,9 @@
 local addon,R = ...
 local L,C=R.L,R.C
 local pages={{"week","Raid week",142},{"schedule","Upcoming",148},{"roster","Roster",126},{"recruit","Recruitment",167},{"bench","Bench",116},{"guests","Trusted PUGs",175},{"settings","Settings",130}}
+local G=R.Guild
+local member={{"community","Raid board",246},{"settings","Settings",164}}
+local leader={{"community","Raid board",131},{"week","Raid week",115},{"schedule","Upcoming",121},{"roster","Roster",105},{"recruit","Recruitment",150},{"bench","Bench",99},{"guests","Trusted PUGs",153},{"settings","Settings",118}}
 local accent={"c3a7ff","7ce4d3","ffac72"}
 local base={"24243b","10323e","39262a"}
 local days={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}
@@ -155,27 +158,57 @@ function R.views.settings(p)
         R.Text(b,row[2],24,0,317,43,16,C.light)
         R.Text(b,s[flag] and "On" or "Off",355,0,88,43,16,s[flag] and C.green or C.muted,"RIGHT")
     end
-    R.Text(p,"Drag the header to move. Scroll over the header to resize.",0,263,1015,36,17,C.light)
+    R.Text(p,"Drag the header to move. Scroll over the header to resize.",0,276,1015,31,17,C.light)
     R.Text(p,"Use /raidrecall or set a shortcut under Key Bindings.",0,302,1015,33,16,C.muted)
     R.Button(p,"Reset windows",0,366,228,45,function() R.Align(true) end)
     R.Button(p,"Play sound",238,366,218,45,function() R.Sound("seal") end)
-    R.Button(p,"Raid week",802,366,227,45,function() R.Go("week") end,"gold")
+    if RaidRecallLocalPreview==true or G.dev then
+        R.Button(p,G.dev and "Exit preview" or "Start preview",466,366,260,45,function()
+            if G.dev then R.Preview() else R.Preview("member") end
+        end,"active")
+    end
+    if G.Mode()=="guild" then
+        R.Button(p,L("Dungeon referrals").."   ·   "..L(s.noReferrals and "Off" or "On"),0,229,507,36,function()
+            s.noReferrals=not s.noReferrals
+            G.PendingReferral()
+            R.Changed()
+        end,not s.noReferrals and "active" or nil)
+        for id=1,7 do
+            if G.Can(id) then
+                R.Button(p,L("Check returning players").."   ·   "..L(s.manualVersions and "Off" or "On"),557,242,472,34,function()
+                    s.manualVersions=not s.manualVersions
+                    R.Changed()
+                end,not s.manualVersions and "active" or nil)
+                break
+            end
+        end
+    end
+    local home=G.Mode()=="solo" and not G.dev and "week" or "community"
+    R.Button(p,home=="week" and "Raid week" or "Raid board",802,366,227,45,function() R.Go(home) end,"gold")
 end
 
 local function header(p,t)
     local db=R.db
     local x=0
-    for _,item in ipairs(pages) do
+    local nav=G.Mode()=="solo" and not G.dev and pages or G.Manage(t.id) and leader or member
+    for _,item in ipairs(nav) do
+        if item[1]~="week" or R.AllTeams() then
         local key=item[1]
         R.Button(p,item[2],x,0,item[3],38,function() R.Go(key) end,db.page==key and "active" or "quiet")
         x=x+item[3]+6
+        end
+    end
+    if nav==member then
+        R.Text(p,G.dev and "Member preview" or G.Mode()=="unknown" and "Checking guild access" or "Guild signups",499,0,530,38,19,C.green,"RIGHT")
     end
     local weeks=db.week
     R.Button(p,"<",0,50,39,35,function() R.SetWeek(R.Date(weeks,-7)) end,nil,"Previous week")
     R.Button(p,L("This week"),46,50,112,35,function() R.SetWeek(R.ThisWeek()) end,weeks==R.ThisWeek() and "active" or nil)
     R.Button(p,">",165,50,39,35,function() R.SetWeek(R.Date(weeks,7)) end,nil,"Next week")
     R.Text(p,weeks.."   -   "..R.Date(weeks,6):sub(6).."    /    "..L("Server time"),222,48,360,38,16,C.gold)
-    if db.page=="week" then
+    if db.page=="community" then
+        R.BoardTools(p,t)
+    elseif db.page=="week" then
         local ledgerMode=db.settings.ledger
         R.Button(p,"Standards",725,50,149,35,function() db.settings.ledger=false R.Render() end,not ledgerMode and "active" or nil)
         R.Button(p,"Ledger",882,50,158,35,function() db.settings.ledger=true R.Render() end,ledgerMode and "active" or nil)
@@ -185,9 +218,13 @@ local function header(p,t)
         for i,team in ipairs(teams()) do
             local id=team.id
             local short=({"Barrow","Hyjal","Onyxia"})[team.raid]
+            if G.Manage(id) then
             R.Button(p,short.." "..team.letter.."   "..R.Count(team).."/"..team.cap,(i-1)*149,94,144,36,function()
                 R.Go(db.page,id)
             end,id==db.team and "selected" or nil,R.Title(team).."   "..dateLabel(team))
+            else
+                R.Button(p,short.." "..team.letter,(i-1)*149,94,144,36,function() R.Go("community",id) end,"quiet","Raid board")
+            end
         end
     end
 end
@@ -202,7 +239,7 @@ local function transition(f,t)
     local still=R.db.settings.still
     if not f.seal then
         local badge=CreateFrame("Frame",nil,f)
-        badge:SetPoint("TOPLEFT",f,"TOPLEFT",571,-6)
+        badge:SetPoint("TOPLEFT",f,"TOPLEFT",487,-6)
         badge:SetSize(321,48)
         badge.flash=R.Art(badge,"Gleam",0,0,321,48,C.green,.39)
         badge.mark=R.Art(badge,"Seal",22,3,42,42)
@@ -210,7 +247,7 @@ local function transition(f,t)
         f.seal=badge
     end
     local badge=f.seal
-    badge.text:SetText(R.Title(t).."   /   "..L("Full"))
+    R.FitLabel(badge.text,R.Title(t).."   /   "..L("Full"),17,C.green,246)
     badge.age=0
     badge:SetAlpha(still and 1 or 0)
     if still then badge.mark:SetSize(42,42) badge.flash:SetAlpha(.3) end
@@ -235,8 +272,8 @@ local function create()
     local f=R.NewWindow("RaidRecallPlanner",1040,569,"Raid Recall","main")
     R.main=f
     f.caption:SetWidth(158)
-    R.Text(f,"ROSTER  &  RECRUITMENT",239,15,313,37,14,C.gold)
-    R.Text(f,R.version,716,15,200,37,13,C.muted,"RIGHT")
+    R.Text(f,"ROSTER  &  RECRUITMENT",239,15,242,37,14,C.gold)
+    f.buildLabel=R.Text(f,R.version,814,15,103,37,13,C.muted,"RIGHT")
     f:HookScript("OnHide",function(self)
         if R.CancelRosterMove then R.CancelRosterMove() end
         previous,remaining=nil,nil
@@ -255,14 +292,16 @@ function R.Render()
     R.Clear(f.content)
     f.shell:SetAlpha(R.db.settings.opaque and 1 or .96)
     local t=R.Team()
+    R.db.page=R.Page(R.db.page,t.id)
+    R.FitLabel(f.buildLabel,G.dev and L("Local preview") or R.version,13,C.muted,103)
     if f.seal and (previous~=t or R.Count(t)<t.cap) then
         f.seal:SetScript("OnUpdate",nil)
         f.seal:Hide()
     end
-    transition(f,t)
+    if G.Manage(t.id) then transition(f,t) else previous,remaining=nil,nil end
     header(f.body,t)
     f.content:ClearAllPoints()
-    f.content:SetPoint("TOPLEFT",f.body,"TOPLEFT",0,R.db.page=="week" and -102 or -145)
+    f.content:SetPoint("TOPLEFT",f.body,"TOPLEFT",0,(R.db.page=="week" or R.db.page=="community") and -102 or -145)
     f.content:SetSize(1040,420)
     R.views[R.db.page](f.content,t)
 end
@@ -274,12 +313,13 @@ function R.Go(page,id,index)
     if R.CancelRosterMove and (page~="roster" or id and id~=R.db.team) then R.CancelRosterMove() end
     R.CloseModal()
     if id and id~=R.db.team then R.seat=index end
-    R.db.page,R.db.team=page,id or R.db.team
+    R.db.page,R.db.team=R.Page(page,id or R.db.team),id or R.db.team
     R.Render()
 end
 function R.SetWeek(key)
     if R.CancelRosterMove then R.CancelRosterMove() end
     R.CloseModal()
+    if R.db.page=="community" and (key<R.ThisWeek() or key>R.Week(4)) then return R.Toast("Check your team access and choose this week or the next four weeks.") end
     R.GetWeek(key)
     R.db.week=key
     R.seat=nil
@@ -329,6 +369,8 @@ events:SetScript("OnEvent",function(self,event,name)
         end
         RaidRecallDB=type(RaidRecallDB)=="table" and RaidRecallDB or {}
         R.Initialize(RaidRecallDB)
+        if R.db.settings.noReferrals==nil then R.db.settings.noReferrals=true end
+        G.Init()
         SLASH_RAIDRECALL1="/raidrecall"
         SlashCmdList.RAIDRECALL=RaidRecall_Toggle
         self:RegisterEvent("DISPLAY_SIZE_CHANGED")

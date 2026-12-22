@@ -2,15 +2,19 @@
 
 # Raid Recall – Roster & Recruitment
 
-**Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and see which former guests you have already contacted.
+**Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and review previous attempts to contact a guest before reaching out.
 
-**WoW Forever only · 0.1.0-alpha.1 · Source build.** The first add-on is in [RaidRecall/](RaidRecall). Client validation is pending. Plan changes stay local. **Invite now** can request a real group invitation. Chat drafts require you to check the destination and press Enter.
+**WoW Forever only · 0.1.0-alpha.2 · Source build.** [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
+
+Guild members can publish or receive raid information according to their **team permissions**. On login, the add-on can sync published needs and retry pending applications with other clients in the game. **Invite now** can request a live group invitation. Ordinary chat messages require you to review the destination and press Enter.
 
 ## Start with one team
 
 1. Get the source with **Code → Download ZIP** on GitHub and extract it. With WoW closed, copy only the inner [RaidRecall folder](RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc`, start Forever and enable **Raid Recall**.
-2. Type `/raidrecall` and select **Hyjal B** under **Raid week**. If that date has passed, use **>** beside **This week** to advance a week. Pick an empty seat, choose **Healer**, leave the name blank and select **Save & recruit**.
-3. Edit the announcement, then choose **Detach**. The planner hides and the small window keeps that team's search available. **Planner** takes you back to that exact opening. You can review the message without posting it.
+2. Type `/raidrecall`. **Members** can open an announced team on **Raid board**, select a role and choose **Core**, **Bench** or **Either**. A signup has to reach the leader before they can place you.
+3. **Guild masters** open **Raid board → Permissions** for a team. Select the officer ranks or people who run it. **All seven teams** requires a second confirmation.
+4. **Managers** choose **Hyjal B → Manage team** on the board. Unguilded planners can use **Raid week**. Choose a future date and an empty seat. Select **Healer**, leave the name blank and use **Save & recruit**.
+5. Use **Detach** for a small recruitment window. **Planner** takes you back to that opening. To share team needs with equipped guild members, use **Raid board → Publish**. Use **Update board** after a change.
 
 **Coming back next week?** In **Upcoming**, choose **Save all lineups** to add regulars and reserves to their team pools. Select a future week and choose **Prepare teams**. Each team gets its own list with fresh replies. You decide who to contact and who gets a seat.
 
@@ -20,19 +24,29 @@
 
 | Goal | Control |
 | --- | --- |
-| Compare starts, seats and arrivals | **Raid week** → **Ledger**. Return to **Standards** to pick a raid by sight. |
+| Compare teams | With access to all seven teams, choose **Raid week** → **Ledger**. Return to **Standards** to pick a raid by sight. |
 | Switch from Barrow Deeps D to Hyjal B | Select the team in the strip. Keep working in the same tab. |
 | Use an existing sign-up sheet | **Roster** → **Paste list** → **Preview list**. Check skipped names and reserves before adding. |
 | Check an arrival or correct a mistake | Use **+** beside a player or **Next check-in**. Open **History** to correct a record. |
-| Find a replacement | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
+| Fill a seat | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
 | Move, resize or recover a panel | Drag its header, scroll over it or use **− / +**. Choose **Settings** → **Reset windows** to recenter. |
 | Open or hide the planner | Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. No minimap button. |
 
-The planner starts empty. Only the leader needs the add-on. It saves data per character. English is the default. The first translations cover core controls in French, German, Spanish, Brazilian Portuguese, Russian and Chinese (simplified and traditional). Untranslated text stays in English. There is no guild-wide sync, automatic broadcast or calendar invite batch.
+We recommend installing Raid Recall across the guild. A manager can still enter players manually. Roster names, attendance history, contacts and guest notes stay on the planner's character. Published counts and requests travel separately through [in-game messages](docs/Guild.md#what-travels). No external service is required.
+
+English is the default. Translations cover French, German, Spanish, Brazilian Portuguese, Russian and Chinese (simplified and traditional). Untranslated text stays in English. Client fonts and network behavior need in-game checks.
 
 ## Preview the alpha
 
 These **offline renders of the Lua layout** use fictional players, illustrative scenery and substitute fonts. They show the add-on's controls and textures. Native rendering and input in Forever still need a field test.
+
+**Guild member** · Hyjal A needs a tank and a healer. The application for a bench spot is still queued. The French layout shows both the open seats and the player's own status.
+
+[![A member reviews two openings on Hyjal A and a queued signup](docs/gallery/guild-member.png)](docs/gallery/guild-member.png)
+
+[Guild master permissions](docs/gallery/guild-permissions.png) · [Check versions and the last response](docs/gallery/guild-versions.png)
+
+**Personal planner** · The unguilded view opens on seven teams. A manager can also use the private planner on teams they manage.
 
 [![The raid week with the cursor over Hyjal and six open seats across seven teams](docs/gallery/alpha-hover2.png)](docs/gallery/alpha-hover2.png)
 

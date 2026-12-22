@@ -1,12 +1,12 @@
 # Run a raid week in Forever
 
-Raid Recall starts with seven empty teams. Every Monday-to-Sunday week has four ten-player Barrow Deeps teams, two twenty-player Hyjal Summit teams and one forty-player Onyxia team. The leader keeps the plan on one character. No one else needs to install the add-on.
+Each Monday-to-Sunday week has four ten-player Barrow Deeps teams, two twenty-player Hyjal Summit teams and one forty-player Onyxia team. Managers can add players manually. Install across the guild for [in-game signups and shared openings](../Guild.md).
 
 ## Install, update or roll back
 
 1. Close the game. For an update, keep a backup of the previous **RaidRecall** folder and its per-character settings outside the AddOns directory.
 2. Copy the [runtime folder](../../RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc` directly inside it. A GitHub source archive has an outer repository folder. Only install the inner folder containing the manifest.
-3. Start Forever, enable **Raid Recall**, log in and enter `/raidrecall`. **Raid week** should show all seven teams. On first use, check the day and server time before entering names.
+3. Start Forever, enable **Raid Recall**, log in and enter `/raidrecall`. Members see **Raid board**. Check the day and server time. The guild master assigns management access under **Raid board → Permissions**. Once authorized, select your team and **Manage team**. Unguilded planners can start in **Raid week**.
 
 To roll back, close WoW, move just the new add-on folder outside AddOns and restore your previous copy if one exists. Keep per-character settings. This alpha introduces save format 1. It cannot import the offline browser study. If a different save version is detected, return to a compatible build and keep a backup.
 
@@ -66,7 +66,7 @@ Choose **Rotation** for an available player you asked to sit out. The next sugge
 4. Choose a player and **Prepare whisper** for a single availability question. Check the recipient and send in chat yourself. Mark **Asked** after sending. **Mark asked** records people already contacted elsewhere. The selection starts empty. Review shared players individually.
 5. Record **Available** or **Declined**. Use **Undo status** to return one person to the review list. Contact history remains. **Place available** previews compatible placements. Confirming adds regulars to eligible seats and reserves to the bench. This does not invite or check in players.
 
-**Calendar** opens the game's own calendar when available. It does not create events or synchronize responses. There is no Discord connection, self-sign-up service or automatic recipient list delivery.
+**Calendar** opens the game's own calendar when available. It does not create events or synchronize responses. The [guild board](../Guild.md) handles signups separately from the calendar, Discord and manual availability lists.
 
 ## Controls and recovery
 
