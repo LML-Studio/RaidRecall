@@ -144,6 +144,55 @@ async function check(browser) {
   await has('.follow',/2 contacts/);
   await click('reset');
   await click('accept');
+  await click('tab','repeat');
+  await click('switch',4);
+  await has('main',/20 regulars · 5 reserves · 0 available/);
+  await shot('upcoming');
+  await click('pool',4);
+  await page.locator('.poolEdit input').first().uncheck();
+  await page.locator('input[type=time]').fill('21:00');
+  await click('accept');
+  await click('prepareWeek',0);
+  await click('cancel');
+  await click('prepareWeek',0);
+  await click('accept');
+  await has('main',/19 regulars · 5 reserves · 0 available/);
+  await has('main',/21:00/);
+  await click('reminder',1);
+  await page.locator('dialog select').selectOption({label:'Available'});
+  await click('accept');
+  await has('main',/1 available/);
+  await click('batch',4);
+  assert.equal(await page.locator('.poolEdit input').count(),23);
+  await page.locator('.poolEdit input').first().uncheck();
+  await click('accept');
+  await click('batch',4);
+  assert.equal(await page.locator('.poolEdit input').count(),1);
+  await click('cancel');
+  await click('exception',4);
+  assert(await page.locator('[type=time]').isDisabled());
+  await page.locator('.poolEdit input').first().check();
+  await click('accept');
+  await has('main',/20 regulars · 5 reserves · 1 available/);
+  await click('switch',5);
+  await has('main',/0 available/);
+  await click('switch',4);
+  await click('weekPick',1);
+  await has('main',/19 regulars · 5 reserves · 0 available/);
+  await click('prepareWeek',1);
+  await click('accept');
+  await click('reminder',1);
+  await click('accept');
+  await has('main',/Asked/);
+  await page.reload();
+  await has('main',/Asked/);
+  await click('weekPick',0);
+  await has('main',/1 available/);
+  await click('tab','roster');
+  await has('.teamstats',/20\/20 planned/);
+  await has('.teamstats',/18 present/);
+  await click('reset');
+  await click('accept');
   for(const width of [340,390,870,1024,1366,1440]){
     await page.setViewportSize({width,height:768});
     await click('direction','standards');await fit();
@@ -151,6 +200,7 @@ async function check(browser) {
     await click('team',6);await fit();
     await click('tab','recruit');await fit();
     await click('tab','guests');await fit();
+    await click('tab','repeat');await fit();
   }
   assert.deepEqual(errors,[]);
   if(render){
@@ -158,7 +208,7 @@ async function check(browser) {
     await shot('avatar','section');
     await shot('banner','article');
   }
-  console.log('PASS · week, navigation, keyboard, drag, recovery, contacts, seats, bench, six widths and network isolation');
+  console.log('PASS · week, navigation, keyboard, drag, recovery, contacts, seats, bench, future pools, separate weekly replies, six widths and network isolation');
 }
 (async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-background-networking']});

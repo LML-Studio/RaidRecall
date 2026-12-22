@@ -71,7 +71,7 @@ try {
   snapshot=localStorage.getItem(key);
   const prior=JSON.parse(snapshot);
   if (prior && prior.teams?.length===7 && prior.teams.every(validTeam)
-      && prior.contacts && prior.teams[prior.team] && ['week','roster','recruit','bench','guests'].includes(prior.page)) {
+      && prior.contacts && prior.teams[prior.team] && ['week','roster','recruit','bench','guests','repeat'].includes(prior.page)) {
     if(typeof prior.contacts==='object'&&(!prior.outreach||typeof prior.outreach==='object'))state={...state,...prior};
   }
 } catch { saved=false; }
@@ -83,7 +83,7 @@ const title=t=>raids[t.raid]+' '+t.letter;
 const timing=t=>dates[t.raid]+' · '+t.time;
 const count=t=>t.cap-open(t).length;
 const roleGlyph=r=>glyph(r==='Tank'?'tank':r==='Healer'||r==='Restoration Shaman'?'heal':'dps');
-const pages={week:'Raid week',roster:'Roster',recruit:'Recruitment',bench:'Bench',guests:'Trusted PUGs'};
+const pages={week:'Raid week',repeat:'Upcoming',roster:'Roster',recruit:'Recruitment',bench:'Bench',guests:'Trusted PUGs'};
 let picked=null, pending=null, activeNeed=state.teams[state.team].activeNeed??null, timer, audio, lastFocus;
 function persist(){
   try {
@@ -185,7 +185,7 @@ function switcher(){
     ${state.teams.filter(t=>t.raid===i).map(t=>button('switch',t.id,t.letter,'',`aria-label="${title(t)}" aria-pressed="${state.team===t.id}"`)).join('')}</div>`).join('')}</div>`;
 }
 function teamHead(t) {
-  return `<div class="headline"><div><div class="kicker">${timing(t)} &nbsp; / &nbsp; Team ${t.letter}</div>
+  return `<div class="headline"><div><div class="kicker">Dec 14 – 20 &nbsp; / &nbsp; ${timing(t)} &nbsp; / &nbsp; Team ${t.letter}</div>
     <h1>${raids[t.raid]}</h1></div><div class="teamstats">
     <strong>${count(t)}/${t.cap} planned</strong><span>${here(t)} present</span><span>${t.bench.length} bench</span></div></div>`;
 }
@@ -261,7 +261,7 @@ function render(focus='') {
     <nav aria-label="Planner">${Object.entries(pages).map(([id,label])=>button('tab',id,label,'',id===state.page?'aria-current="page"':'')).join('')}</nav>
     ${button('settings','',glyph('gear'),'settings','aria-label="Display and sound" title="Display and sound"')}
     </header>
-    <div class="body">${home?week():state.page==='guests'?directory(t):switcher()+teamHead(t)+({roster,recruit,bench})[state.page](t)}</div></div>
+    <div class="body">${home?week():state.page==='repeat'?repeatView():state.page==='guests'?directory(t):switcher()+teamHead(t)+({roster,recruit,bench})[state.page](t)}</div></div>
     <footer><span>${saved?'Demo changes saved on this device':'Storage unavailable · Keep this tab open'}</span><span>Offline simulation · No messages or invites</span></footer>`;
   if(focus) $(focus)?.focus({preventScroll:true});
 }
@@ -408,6 +408,8 @@ function needsList(raid){
   modal.querySelector('.option').focus();
 }
 const actions={
+  weekPick:i=>{series().offset=i;go('repeat');},
+  prepareWeek:i=>prepareWeek(i),pool:()=>editPool(),exception:()=>editPool(true),batch:()=>reviewBatch(),reminder:i=>reminder(i),
   direction:(_,id)=>{ state.layout=id;go('week'); },
   reset:()=>ask('Reset this study?','<p>Discard all demo drafts, attendance changes and display choices on this device.</p>','Reset demo',()=>{state=seed();go('week');}),
   tab:(_,id)=>go(id),
@@ -451,4 +453,4 @@ app.ondrop=e=>{
   e.preventDefault();swap(drag.seat,Number(b.dataset.id));drag=null;
 };
 app.ondragend=()=>{drag=null;};
-render();
+document.addEventListener('DOMContentLoaded',()=>render(),{once:true});
