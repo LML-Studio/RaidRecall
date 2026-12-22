@@ -2,7 +2,7 @@ local _, R = ...
 R.views = {}
 R.raids = {"Barrow Deeps", "Hyjal Summit", "Onyxia's Lair"}
 R.media = "Interface\\AddOns\\RaidRecall\\Media\\"
-R.version = "0.1.0-alpha.1"
+R.version = "0.1.0-alpha.2"
 
 function R.Safe(v)
     if issecretvalue and issecretvalue(v) then return false end
@@ -101,6 +101,7 @@ end
 function R.Readable(db)
     if db==nil then return true end
     if type(db)~="table" or db.schema and db.schema~=1 then return false end
+    if R.Guild and R.Guild.Readable and not R.Guild.Readable(db.guilds) then return false end
     for _,k in ipairs({"weeks","guests","settings","pools","windows","history"}) do
         if db[k]~=nil and type(db[k])~="table" then return false end
     end

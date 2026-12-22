@@ -239,6 +239,7 @@ function R.Button(p,text,x,y,w,h,fn,style,tip)
     tint(b.glow,primary and "ffd676" or "89e9fa")
     b.tip=tip and R.L(tip) or (b.label.IsTruncated and b.label:IsTruncated() and s or nil)
     b:SetScript("OnClick",function(self,which)
+        if R.AllowAction and not R.AllowAction(self) then return end
         R.Sound("click")
         if fn then fn(self,which) end
     end)
@@ -421,7 +422,11 @@ function R.CloseModal()
         R.Clear(modal.body)
     end
 end
+function R.HasModal() return modal and modal:IsShown() or false end
+local modalToken=0
+function R.ModalToken() return modalToken end
 function R.Modal(title,w,h,build)
+    modalToken=modalToken+1
     R.CloseModal()
     if not modal then
         modal=CreateFrame("Frame","RaidRecallDialog",UIParent)

@@ -69,6 +69,7 @@ GetCursorPosition=function() return mx,my end
 time,date=os.time,os.date
 GetServerTime=function() return 1797926400 end
 C_DateAndTime={GetCurrentCalendarTime=function() return {weekday=3,monthDay=22,month=12,year=2026} end}
+IsInGuild=function() return false end
 local R={}
 for line in io.lines("RaidRecall/RaidRecall.toc") do
     local f=line:match("^([%w]+%.lua)")
@@ -78,7 +79,13 @@ local function check(frame,name)
     if frame.kind=="Button" and frame.label and frame.label.text==name and frame:IsVisible() then return frame end
 end
 local function find(name)
-    for _,v in ipairs(frames) do if check(v,name) then return v end end
+    for _,v in ipairs(frames) do
+        if check(v,name) then
+            local parent=v
+            while parent and parent.strata~="FULLSCREEN_DIALOG" do parent=parent.parent end
+            if not R.HasModal() or parent then return v end
+        end
+    end
     error("Missing button "..name)
 end
 local function press(name) find(name):run("OnClick","LeftButton") end
@@ -331,3 +338,120 @@ assert(not R.Readable(R.db))
 now.seats[1]=nil
 assert(R.Readable(R.db))
 print("Planner passed: lifecycle, motion, dock, calendar, pooled frames, locales, settings and recovery.")
+
+-- A local preview can test both sides of an application without network
+-- authority. The live plan, calendar, guild chat and guild policy stay put.
+do
+    local G=R.Guild
+    local initial=R.db
+    R.Show()
+    assert(R.db.settings.noReferrals and not G.dev and not G.previewMember)
+    R.Preview("member")
+    assert(not G.dev and R.db==initial)
+    RaidRecallLocalPreview=true
+    R.Go("settings")
+    press("Start preview")
+    assert(G.dev and G.previewMember and R.db~=initial and R.db.team==5)
+    assert(not G.Manage(5) and not G.Can(5) and not G.Data())
+    assert(not G.Send("Q",{}) and not G.CheckVersions() and not G.RequestSync())
+    assert(not R.PrepareChat("WHISPER","River Bell","test") and not R.roster.Snapshot())
+    for _,v in ipairs({"week","schedule","roster","recruit","bench","guests"}) do
+        R.Go(v,5)
+        assert(R.db.page=="community" and not pcall(find,"Recruitment"))
+    end
+    render("member")
+    press("Restoration Shaman  /  Healer")
+    render("signup")
+    press("Core")
+    press("Send signup")
+    assert(R.Team().response.status=="Received")
+    press("Leader preview")
+    assert(G.Manage(5) and not G.Can(5) and not G.IsGM())
+    render("leader")
+    press("Signups   1")
+    render("applications")
+    press("Core")
+    press("Core")
+    assert(R.Team().response.status=="Core" and R.Team().seats[20].name=="River Bell")
+    press("Update board")
+    press("Update board")
+    assert(R.Team().sample.planned==19)
+    press("Member preview")
+    assert(R.Team().response.status=="Core")
+    press("Exit preview")
+    assert(not G.dev and R.db==initial and R.db==RaidRecallDB and R.Count(R.Team())==0)
+    assert(not R.Team().sample and not R.Team().response)
+    RaidRecallLocalPreview=nil
+    IsInGuild=function() return true end
+    G.Refresh()
+    assert(G.Mode()=="unknown" and not G.Manage(1))
+    R.Go("roster",1)
+    assert(R.db.page=="community")
+    NameUtil={GetUnmodifiedUnitFullName=function() return "Aster Vale" end}
+    GetRealmID=function() return 32 end
+    GetGuildInfo=function() return "Echo Watch" end
+    local members={{"Aster Vale","Guild master",0},{"Mira Dawn","Raid officers",1},{"River Bell","Raider",2}}
+    GetNumGuildMembers=function() return #members end
+    GetGuildRosterInfo=function(i)
+        local r=members[i]
+        return r[1],r[2],r[3],nil,nil,nil,nil,nil,true
+    end
+    C_Timer={After=function() end}
+    C_ChatInfo={RegisterAddonMessagePrefix=function() return true end,SendAddonMessage=function() error("Unexpected transmission") end}
+    G.Init()
+    assert(G.Mode()=="guild" and G.IsGM() and G.Manage(2))
+    R.Go("community",5)
+    press("Permissions")
+    press("[ ]  Raid officers")
+    render("permissions")
+    press("Save permissions")
+    assert(G.Can(5,"Mira Dawn") and not G.Can(6,"Mira Dawn") and not G.Can(5,"River Bell"))
+    press("Check versions")
+    render("versions")
+    press("Guild reminder")
+    assert(R.HasModal())
+    R.CloseModal()
+    press("Publish")
+    press("Publish")
+    assert(G.Board(R.db.week,5) and not G.Board(R.db.week,5).referrals)
+    G.SetPolicy(5,{},{[R.Key("Mira Dawn")]=true})
+    NameUtil.GetUnmodifiedUnitFullName=function() return "Mira Dawn" end
+    G.Refresh()
+    assert(G.Manage(5) and not G.Manage(1))
+    R.Go("roster",5)
+    assert(R.db.page=="roster")
+    R.Go("roster",1)
+    assert(R.db.page=="community" and not pcall(find,"Manage team"))
+    R.Go("week",5)
+    assert(R.db.page=="community")
+    R.Go("roster",5)
+    R.Modal("Test",230,50,function() end)
+    NameUtil.GetUnmodifiedUnitFullName=function() return "River Bell" end
+    G.Refresh()
+    assert(not R.HasModal() and not G.Manage(5) and R.db.page=="community")
+    assert(not pcall(find,"Permissions") and not pcall(find,"Manage team"))
+    press("Sign up")
+    press("Bench")
+    press("Send signup")
+    local shared=G.Board(R.db.week,5)
+    assert(G.Mine(shared).status=="Queued")
+    assert(R.Readable(R.db) and not R.Readable({guilds={bad={board=false}}}))
+    local originalNeeds=shared.needs
+    shared.needs=false
+    assert(not R.Readable(R.db))
+    shared.needs=originalNeeds
+    assert(R.Readable(R.db))
+    press("Settings")
+    press("Dungeon referrals   ·   Off")
+    assert(not R.db.settings.noReferrals)
+    press("Dungeon referrals   ·   On")
+    assert(R.db.settings.noReferrals)
+    R.Go("community",5)
+    for _,entry in ipairs(R.languages) do
+        R.db.settings.locale=entry[1]
+        R.Render()
+        if entry[1]=="frFR" then render("memberFR") end
+    end
+    R.db.settings.locale="enUS"
+    print("Guild UI passed: dual preview, role boundaries, approval, no live sends, applications and recovery.")
+end

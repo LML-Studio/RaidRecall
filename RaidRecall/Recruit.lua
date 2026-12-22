@@ -49,6 +49,10 @@ local function channels()
     return result
 end
 
+function R.GuildRoute()
+    for _,c in ipairs(channels()) do if c.mode=="GUILD" then return c end end
+end
+
 local function available(route)
     for _, c in ipairs(channels()) do
         if route and c.mode == route.mode and c.name == route.name and c.zone == route.zone
@@ -92,6 +96,7 @@ local function openChat(mode, target, message, route)
 end
 
 function R.PrepareChat(mode, target, message, route)
+    if R.Guild and R.Guild.dev then return false,"Local preview" end
     local ok, success, reason = pcall(openChat, mode, target, message, route)
     if ok and success then return true end
     return false, ok and reason or "Chat unavailable. Copy the text manually."
@@ -282,7 +287,7 @@ end
 -- team is currently selected in the full planner. Never persist channel IDs.
 local dock, pin
 local function isLive(t, i, week, d)
-    return current(t,week) and vacancy(t,i) and t.draft[i] == d
+    return (not R.Guild or R.Guild.Manage(t.id)) and current(t,week) and vacancy(t,i) and t.draft[i] == d
         and draftKey(t,i) == d.key
 end
 
@@ -368,6 +373,10 @@ function R.RefreshDock()
         "Choose a live channel. Nothing is sent automatically.")
 end
 
+function R.CloseDock()
+    if dock and dock:IsShown() then dock:Hide() end
+end
+
 function R.ToggleDock()
     local t = R.Team()
     local i = selectSeat(t)
@@ -444,6 +453,7 @@ local function invite(t,name,i,check)
         if not check() then return end
         local ok, err = allowed(t,name)
         if not ok then return R.Toast(err) end
+        if R.Guild and (R.Guild.dev or not R.Guild.Manage(t.id)) then return R.Toast("Invitation unavailable") end
         local api = C_PartyInfo
         if read(InCombatLockdown) ~= false or not api or not api.InviteUnit
             or read(api.CanInvite) ~= true or not absentFromGroup(name) then

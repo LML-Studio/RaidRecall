@@ -87,6 +87,7 @@ local function locked(t)
 end
 
 local function prepare(t, key)
+    if R.Guild and not R.Guild.Manage(t.id) then return false end
     if run(t) then return false end
     local preset = pool(t)
     -- Don't silently reschedule a night the leader has already started planning.
@@ -123,7 +124,8 @@ local function capturePools(key)
     local updates, total, skipped = {}, 0, 0
     for _, team in ipairs(R.GetWeek(key).teams) do
         local data = pool(team)
-        local added, overflow = mergeLineup(data.members, team)
+        local added, overflow = 0,0
+        if not R.Guild or R.Guild.Manage(team.id) then added, overflow=mergeLineup(data.members,team) end
         if added > 0 then updates[team.id] = data end
         total, skipped = total + added, skipped + overflow
     end
@@ -132,7 +134,9 @@ local function capturePools(key)
     R.Confirm("Save all lineups", R.L("New pool entries").."  "..total.."\n"..R.L("Add starters and reserves to their own standing pools. Prepared dates stay unchanged."),
         "Add to pools", function()
             if key ~= R.db.week then return end
-            for id, data in pairs(updates) do R.db.pools[id] = data end
+            for id, data in pairs(updates) do
+                if not R.Guild or R.Guild.Manage(id) then R.db.pools[id]=data end
+            end
             R.Changed()
             R.Toast("Player pools saved.")
         end)
@@ -533,6 +537,7 @@ local function reminder(t, data, member)
 end
 
 local function calendar()
+    if R.Guild and R.Guild.dev then R.Toast("Local preview") return end
     if InCombatLockdown and InCombatLockdown() then R.Toast("Open the calendar outside combat."); return end
     if not ToggleCalendar or not pcall(ToggleCalendar) then R.Toast("Calendar unavailable. Use the in-game calendar manually.") end
 end
@@ -556,8 +561,10 @@ function R.views.schedule(p,t)
     local key, data, preset = R.db.week, run(t), pool(t)
     local missing, teamCount = 0, 0
     for _, team in ipairs(R.GetWeek(key).teams) do
-        teamCount = teamCount + 1
-        if not run(team) then missing=missing+1 end
+        if not R.Guild or R.Guild.Manage(team.id) then
+            teamCount=teamCount+1
+            if not run(team) then missing=missing+1 end
+        end
     end
     R.Text(p,"Upcoming",12,5,135,36,19,R.C.gold)
     for i=1,4 do

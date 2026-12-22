@@ -4,7 +4,7 @@
 ## Notes: Plan your raid week, resume recruitment and bring trusted guests back.
 ## Notes-frFR: Planifiez vos raids, reprenez le recrutement et retrouvez vos invités.
 ## Author: LML Studio
-## Version: 0.1.0-alpha.1
+## Version: 0.1.0-alpha.2
 ## IconTexture: Interface\AddOns\RaidRecall\Media\Icon.tga
 ## SavedVariablesPerCharacter: RaidRecallDB
 
@@ -14,4 +14,9 @@ UI.lua
 Roster.lua
 Recruit.lua
 Schedule.lua
+Guild.lua
+Exchange.lua
+Permissions.lua
+Community.lua
+Referrals.lua
 Main.lua
