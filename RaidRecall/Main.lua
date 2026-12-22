@@ -5,7 +5,6 @@ local G=R.Guild
 local member={{"community","Raid board",246},{"settings","Settings",164}}
 local leader={{"community","Raid board",131},{"week","Raid week",115},{"schedule","Upcoming",121},{"roster","Roster",105},{"recruit","Recruitment",150},{"bench","Bench",99},{"guests","Trusted PUGs",153},{"settings","Settings",118}}
 local accent={"c3a7ff","7ce4d3","ffac72"}
-local base={"24243b","10323e","39262a"}
 local days={"Mon","Tue","Wed","Thu","Fri","Sat","Sun"}
 local first={1,5,7}
 local size={4,2,1}
@@ -44,55 +43,57 @@ local function enterTeam(id,page,seat)
     R.seat=seat
     R.Go(page,id,seat)
 end
+local function meter(p,x,y,w,filled,capacity,color)
+    R.Rule(p,x,y,w,3,C.muted,.16)
+    if filled>0 then R.Rule(p,x,y,math.max(1,w*filled/capacity),3,color,.84) end
+    for i=5,capacity-1,5 do R.Rule(p,x+math.floor(w*i/capacity),y,1,3,C.ink,1) end
+end
 local function standards(p)
+    -- Read each raid down one shared set of columns. The artwork also
+    -- takes you straight back to the most recent unfinished composition.
+    for j,heading in ipairs({"Team","Server time","Planned","Present","Bench","Open seats"}) do
+        R.Text(p,heading,({12,345,504,665,745,819})[j],0,({235,148,149,73,66,191})[j],25,12,C.muted,j==6 and "RIGHT" or "LEFT")
+    end
+    local y=28
     for r=1,3 do
-        local x=(r-1)*351
-        local col=R.Panel(p,x,0,338,350,base[r],.96)
-        local group,slots,bench,focus,draft,full=first[r],0,0,nil,nil,true
+        local rowHeight=({42,49,68})[r]
+        local height=size[r]*rowHeight
+        local col=R.Panel(p,0,y,1040,height,"0a1a28",.56)
+        local group,slots,bench,focus,draft=first[r],0,0
         for i=0,size[r]-1 do
             local t=teams()[group+i]
             local n,here,open,detail,saved=needs(t)
             local id=t.id
             slots,bench=slots+open,bench+#t.bench
-            if open>0 then
-                full=false
-                if not focus or saved and (not draft or R.db.weeks[R.db.week].resume==id) then focus,draft=id,saved end
+            if open>0 and (not focus or saved and (not draft or R.db.weeks[R.db.week].resume==id)) then
+                focus,draft=id,saved
             end
-            local y=120+i*48
-            local b=R.Button(col,"",5,y,328,46,function() enterTeam(id,"roster") end,"quiet",
-                R.Title(t).."   "..dateLabel(t).."\n"..detail.."\n"..#t.bench.." "..L("on bench"))
-            R.Text(b,t.letter,9,0,25,44,20,accent[r])
-            R.Text(b,n.."/"..t.cap,38,0,72,44,20,C.light)
-            if open==0 then R.Art(b,"Seal",151,2,23,23) end
-            R.Text(b,detail,109,1,199,22,15,open==0 and C.green or C.gold,"RIGHT")
-            R.Text(b,dateLabel(t).."    "..here.." "..L("present"),77,23,231,20,15,C.muted,"RIGHT")
-            R.Text(b,">",309,0,17,43,15,C.muted,"RIGHT")
+            local row=R.Button(col,"",258,i*rowHeight,782,rowHeight,function() enterTeam(id,"roster") end,
+                "row",R.Title(t).."   "..dateLabel(t).."\n"..detail)
+            if i>0 then R.Rule(row,13,0,753,1,C.muted,.13) end
+            R.Text(row,t.letter,23,0,27,rowHeight,15,accent[r])
+            R.Text(row,dateLabel(t),87,0,152,rowHeight,13,C.light)
+            R.Text(row,n.."/"..t.cap,246,0,54,rowHeight,14,C.light)
+            meter(row,304,math.floor(rowHeight/2),68,n,t.cap,accent[r])
+            R.Text(row,here,411,0,54,rowHeight,14,here>0 and C.light or C.muted)
+            R.Text(row,#t.bench,491,0,54,rowHeight,14,C.muted)
+            if open==0 then R.Art(row,"Seal",641,(rowHeight-17)/2,17,17) end
+            R.Text(row,detail,open==0 and 660 or 549,0,open==0 and 92 or 203,rowHeight,13,open==0 and C.green or C.gold,"RIGHT")
+            R.Text(row,">",758,0,18,rowHeight,12,C.muted,"RIGHT")
         end
         local target=focus or group
-        local hero=R.Button(col,"",0,0,338,118,function() enterTeam(target,"roster") end,"quiet",R.Title(teams()[target]))
+        local h=height-25
+        local hero=R.Button(col,"",0,0,258,h,function() enterTeam(target,"roster") end,"row",R.Title(teams()[target]))
         hero.light=accent[r]
-        hero.hero=R.Art(hero,"Raid"..r,0,0,338,118)
-        R.Art(hero,"Shade",0,17,338,101)
-        R.Text(hero,R.raids[r],14,52,312,39,26,C.light)
-        R.Text(hero,size[r].." x "..teams()[group].cap.."  "..L("players"),16,88,292,22,14,accent[r])
-        if size[r]<4 then
-            for j=1,size[r] do
-                local t=teams()[group+j-1]
-                local n,here,open=R.Count(t)
-                local top=120+size[r]*48+8+(j-1)*40
-                R.Text(col,t.letter,16,top,18,30,15,accent[r])
-                R.Text(col,n.." "..L("planned").."   /   "..here.." "..L("present").."   /   "..#t.bench.." "..L("on bench"),40,top,284,30,14,C.muted)
-            end
-            if size[r]==1 then
-                R.Button(col,full and "Review bench" or draft and "Resume recruitment" or "Recruitment",16,233,305,42,
-                    function() enterTeam(target,full and "bench" or "recruit",draft) end,"active")
-            end
-        end
-        local foot=R.Button(col,"",6,313,326,36,function() enterTeam(target,full and "bench" or "recruit",draft) end,"quiet",
-            full and "Review bench" or "Recruitment")
-        R.Text(foot,bench.." "..L("on bench"),8,0,130,36,14,C.muted)
-        R.Text(foot,(draft and L("Resume").." "..teams()[target].letter.."   " or "")..(full and L("Full") or openingCount(slots)).."   >",134,0,183,36,16,full and C.green or C.gold,"RIGHT")
-        R.Art(p,"Tip",x,349,338,34,accent[r])
+        hero.hero=R.Art(hero,"Raid"..r,0,0,258,h)
+        R.Art(hero,"Shade",0,0,258,h)
+        R.Text(hero,R.raids[r],14,h-36,232,32,r==3 and 17 or 19,C.light)
+        local foot=R.Button(col,"",0,h,258,25,function() enterTeam(target,slots==0 and "bench" or "recruit",draft) end,"row",
+            slots==0 and "Review bench" or "Recruitment")
+        R.Text(foot,bench.." "..L("on bench"),12,0,93,25,12,C.muted)
+        R.Text(foot,(draft and L("Resume").." "..teams()[target].letter.."   " or "")..(slots==0 and L("Full") or openingCount(slots)).."   >",105,0,143,25,12,slots==0 and C.green or accent[r],"RIGHT")
+        R.Rule(col,0,0,2,height,accent[r],.9)
+        y=y+height+6
     end
 end
 local function ledger(p)
@@ -101,18 +102,19 @@ local function ledger(p)
     table.sort(sorted,function(a,b) return a.date..a.time..a.id < b.date..b.time..b.id end)
     local xs={12,229,394,490,585,680}
     for i,title in ipairs({"Team","Server time","Planned","Present","Bench","Open seats"}) do
-        R.Text(p,title,xs[i],0,i>2 and 91 or 150,23,14,C.gold)
+        R.Text(p,title,xs[i],0,i>2 and 91 or 150,23,12,C.muted)
     end
     for j,t in ipairs(sorted) do
         local n,here,open,detail,draft=needs(t)
         local y=25+(j-1)*49
-        local b=R.Button(p,"",0,y,867,46,function() enterTeam(t.id,"roster") end,nil,detail)
+        local b=R.Button(p,"",0,y,867,46,function() enterTeam(t.id,"roster") end,"row",detail)
+        R.Rule(b,6,45,851,1,C.muted,.13)
         for k,txt in ipairs({R.Title(t),dateLabel(t),n.."/"..t.cap,here,#t.bench,detail}) do
-            R.Text(b,tostring(txt),xs[k],0,({212,156,80,80,80,178})[k],46,16,k==1 and accent[t.raid] or k==6 and (open==0 and C.green or C.gold) or C.light)
+            R.Text(b,tostring(txt),xs[k],0,({212,156,80,80,80,178})[k],46,14,k==1 and accent[t.raid] or k==6 and (open==0 and C.green or C.gold) or C.light)
         end
-        R.Button(p,open==0 and "Review bench" or draft and "Resume" or "Recruitment",872,y,168,46,function()
+        R.Button(p,open==0 and "Review bench" or draft and "Resume" or "Recruitment",872,y+7,168,32,function()
             enterTeam(t.id,open==0 and "bench" or "recruit",draft)
-        end,draft and "gold" or "active")
+        end,"link")
     end
 end
 function R.views.week(p)
@@ -130,101 +132,119 @@ function R.views.week(p)
         local t=teams()[resume]
         line=R.Title(t).."   /   #"..slot.."   /   "..R.Label(t.seats[slot])
     end
-    R.Text(p,line,0,387,537,41,16,resume and C.gold or C.muted)
-    R.Button(p,"Upcoming",552,387,195,41,function() R.Go("schedule") end)
-    R.Button(p,cta,758,387,282,41,function()
+    R.Rule(p,0,381,1040,1,C.muted,.19)
+    R.Text(p,line,8,387,774,40,13,resume and C.gold or C.muted)
+    R.Button(p,cta,806,390,234,34,function()
         enterTeam(resume or firstNeed or R.db.team,resume and "recruit" or plans==0 and "roster" or open==0 and "bench" or "recruit",slot)
     end,"gold")
 end
 
 function R.views.settings(p)
     local s=R.db.settings
-    R.Text(p,"Language",0,4,360,32,21,C.gold)
+    local function section(x,w,title)
+        R.Text(p,title,x,1,w,28,17,C.light)
+        R.Rule(p,x,36,w,1,C.muted,.28)
+    end
+    section(0,410,"Language")
+    section(469,571,"Appearance")
     for j,entry in ipairs(R.languages) do
         local code=entry[1]
-        R.Button(p,entry[2],((j-1)%3)*173,50+math.floor((j-1)/3)*48,165,42,function()
+        local x=((j-1)%2)*205
+        R.Button(p,entry[2],x,51+math.floor((j-1)/2)*37,195,32,function()
             s.locale=code
             R.Changed()
-        end,(s.locale or "enUS")==code and "active" or nil)
+        end,(s.locale or "enUS")==code and "current" or "row")
     end
-    R.Text(p,"Untranslated text stays in English.",0,200,507,34,15,C.muted)
-    R.Text(p,"Appearance",557,4,470,32,21,C.gold)
-    for j,row in ipairs({{"still","Reduce motion"},{"mute","Mute sounds"},{"opaque","Opaque windows"},{"ledger","Ledger"}}) do
-        local flag=row[1]
-        local b=R.Button(p,"",557,46+(j-1)*49,472,43,function()
-            s[flag]=not s[flag]
+    R.Text(p,"Untranslated text stays in English.",10,244,389,35,13,C.muted)
+    local function toggle(index,key,title,inverted)
+        local enabled=not not s[key]
+        if inverted then enabled=not enabled end
+        local b=R.Button(p,"",469,45+index*40,571,38,function()
+            s[key]=not s[key]
+            if key=="noReferrals" then G.PendingReferral() end
             R.Changed()
-        end,s[flag] and "active" or nil)
-        R.Text(b,row[2],24,0,317,43,16,C.light)
-        R.Text(b,s[flag] and "On" or "Off",355,0,88,43,16,s[flag] and C.green or C.muted,"RIGHT")
+        end,"row",title)
+        R.Text(b,title,9,0,371,38,14,C.light)
+        R.Text(b,enabled and "On" or "Off",386,0,126,38,13,enabled and C.green or C.muted,"RIGHT")
+        R.Rule(b,523,15,32,9,enabled and C.green or C.muted,.25)
+        R.Rule(b,enabled and 543 or 524,13,11,13,enabled and C.green or C.muted,.98)
+        R.Rule(b,8,37,553,1,C.muted,.12)
     end
-    R.Text(p,"Drag the header to move. Scroll over the header to resize.",0,276,1015,31,17,C.light)
-    R.Text(p,"Use /raidrecall or set a shortcut under Key Bindings.",0,302,1015,33,16,C.muted)
-    R.Button(p,"Reset windows",0,366,228,45,function() R.Align(true) end)
-    R.Button(p,"Play sound",238,366,218,45,function() R.Sound("seal") end)
+    for j,row in ipairs({{"still","Reduce motion"},{"mute","Mute sounds"},{"opaque","Opaque windows"},{"ledger","Ledger"}}) do
+        toggle(j-1,row[1],row[2])
+    end
+    if G.Mode()=="guild" then
+        toggle(4,"noReferrals","Dungeon referrals",true)
+        for id=1,7 do
+            if G.Can(id) then toggle(5,"manualVersions","Check returning players",true) break end
+        end
+    end
+    R.Rule(p,0,305,1040,1,C.muted,.20)
+    R.Text(p,"Drag the header to move. Scroll over the header to resize.",6,315,675,25,13,C.muted)
+    R.Text(p,"Use /raidrecall or set a shortcut under Key Bindings.",6,340,675,25,13,C.muted)
+    R.Button(p,"Reset windows",0,385,158,32,function() R.Align(true) end,"link")
+    R.Button(p,"Play sound",171,385,146,32,function() R.Sound("seal") end,"link")
     if RaidRecallLocalPreview==true or G.dev then
-        R.Button(p,G.dev and "Exit preview" or "Start preview",466,366,260,45,function()
+        R.Button(p,G.dev and "Exit preview" or "Start preview",349,385,189,32,function()
             if G.dev then R.Preview() else R.Preview("member") end
         end,"active")
     end
-    if G.Mode()=="guild" then
-        R.Button(p,L("Dungeon referrals").."   ·   "..L(s.noReferrals and "Off" or "On"),0,229,507,36,function()
-            s.noReferrals=not s.noReferrals
-            G.PendingReferral()
-            R.Changed()
-        end,not s.noReferrals and "active" or nil)
-        for id=1,7 do
-            if G.Can(id) then
-                R.Button(p,L("Check returning players").."   ·   "..L(s.manualVersions and "Off" or "On"),557,242,472,34,function()
-                    s.manualVersions=not s.manualVersions
-                    R.Changed()
-                end,not s.manualVersions and "active" or nil)
-                break
-            end
-        end
-    end
     local home=G.Mode()=="solo" and not G.dev and "week" or "community"
-    R.Button(p,home=="week" and "Raid week" or "Raid board",802,366,227,45,function() R.Go(home) end,"gold")
+    R.Button(p,home=="week" and "Raid week" or "Raid board",831,384,209,34,function() R.Go(home) end,"gold")
 end
 
 local function header(p,t)
     local db=R.db
-    local x=0
     local nav=G.Mode()=="solo" and not G.dev and pages or G.Manage(t.id) and leader or member
+    local x=163
+    local total=0
     for _,item in ipairs(nav) do
-        if item[1]~="week" or R.AllTeams() then
+        if item[1]~="week" or R.AllTeams() then total=total+item[3] end
+    end
+    local ratio=math.min(.79,751/total)
+    R.Rule(p,0,45,1040,1,C.muted,.22)
+    R.Rule(p,154,15,1,23,C.muted,.26)
+    for _,item in ipairs(nav) do
         local key=item[1]
-        R.Button(p,item[2],x,0,item[3],38,function() R.Go(key) end,db.page==key and "active" or "quiet")
-        x=x+item[3]+6
+        if key~="week" or R.AllTeams() then
+            local w=math.floor(item[3]*ratio)
+            R.Button(p,item[2],x,10,w,35,function() R.Go(key) end,db.page==key and "tabOn" or "tab")
+            x=x+w
         end
     end
     if nav==member then
-        R.Text(p,G.dev and "Member preview" or G.Mode()=="unknown" and "Checking guild access" or "Guild signups",499,0,530,38,19,C.green,"RIGHT")
+        R.Text(p,G.dev and "Member preview" or G.Mode()=="unknown" and "Checking guild access" or "Guild signups",539,11,370,32,13,C.green,"RIGHT")
+    end
+    if db.page=="settings" then
+        R.Text(p,"Settings",0,54,573,30,14,C.gold)
+        return
     end
     local weeks=db.week
-    R.Button(p,"<",0,50,39,35,function() R.SetWeek(R.Date(weeks,-7)) end,nil,"Previous week")
-    R.Button(p,L("This week"),46,50,112,35,function() R.SetWeek(R.ThisWeek()) end,weeks==R.ThisWeek() and "active" or nil)
-    R.Button(p,">",165,50,39,35,function() R.SetWeek(R.Date(weeks,7)) end,nil,"Next week")
-    R.Text(p,weeks.."   -   "..R.Date(weeks,6):sub(6).."    /    "..L("Server time"),222,48,360,38,16,C.gold)
+    R.Button(p,"<",0,50,28,28,function() R.SetWeek(R.Date(weeks,-7)) end,"link","Previous week")
+    R.Text(p,weeks.."   –   "..R.Date(weeks,6):sub(6),27,50,154,28,13,C.light,"CENTER")
+    R.Button(p,">",182,50,28,28,function() R.SetWeek(R.Date(weeks,7)) end,"link","Next week")
+    R.Button(p,"This week",219,50,129,28,function() R.SetWeek(R.ThisWeek()) end,weeks==R.ThisWeek() and "quiet" or "link")
+    if db.page~="week" and db.page~="community" then
+        R.Rule(p,355,57,1,14,C.muted,.29)
+        R.Text(p,"Server time",370,50,160,28,12,C.muted)
+    end
     if db.page=="community" then
         R.BoardTools(p,t)
     elseif db.page=="week" then
         local ledgerMode=db.settings.ledger
-        R.Button(p,"Standards",725,50,149,35,function() db.settings.ledger=false R.Render() end,not ledgerMode and "active" or nil)
-        R.Button(p,"Ledger",882,50,158,35,function() db.settings.ledger=true R.Render() end,ledgerMode and "active" or nil)
-    elseif db.page~="settings" then
+        R.Button(p,"Standards",813,50,117,29,function() db.settings.ledger=false R.Render() end,not ledgerMode and "tabOn" or "tab")
+        R.Button(p,"Ledger",937,50,103,29,function() db.settings.ledger=true R.Render() end,ledgerMode and "tabOn" or "tab")
+    else
         local n,here=R.Count(t)
-        R.Text(p,R.Title(t).."   /   "..dateLabel(t).."   /   "..n.."/"..t.cap.."   /   "..here.." "..L("present"),528,48,512,38,16,accent[t.raid],"RIGHT")
+        R.Text(p,R.Title(t).."   /   "..dateLabel(t).."   /   "..n.."/"..t.cap.."   /   "..here.." "..L("present"),532,50,505,28,13,accent[t.raid],"RIGHT")
         for i,team in ipairs(teams()) do
             local id=team.id
             local short=({"Barrow","Hyjal","Onyxia"})[team.raid]
-            if G.Manage(id) then
-            R.Button(p,short.." "..team.letter.."   "..R.Count(team).."/"..team.cap,(i-1)*149,94,144,36,function()
-                R.Go(db.page,id)
-            end,id==db.team and "selected" or nil,R.Title(team).."   "..dateLabel(team))
-            else
-                R.Button(p,short.." "..team.letter,(i-1)*149,94,144,36,function() R.Go("community",id) end,"quiet","Raid board")
-            end
+            local canManage=G.Manage(id)
+            local name=short.." "..team.letter..(canManage and "   "..R.Count(team).."/"..team.cap or "")
+            R.Button(p,name,(i-1)*149,83,144,29,function()
+                R.Go(canManage and db.page or "community",id)
+            end,id==db.team and "tabOn" or "tab",canManage and R.Title(team).."   "..dateLabel(team) or "Raid board")
         end
     end
 end
@@ -239,18 +259,18 @@ local function transition(f,t)
     local still=R.db.settings.still
     if not f.seal then
         local badge=CreateFrame("Frame",nil,f)
-        badge:SetPoint("TOPLEFT",f,"TOPLEFT",487,-6)
-        badge:SetSize(321,48)
-        badge.flash=R.Art(badge,"Gleam",0,0,321,48,C.green,.39)
-        badge.mark=R.Art(badge,"Seal",22,3,42,42)
-        badge.text=R.Text(badge,"",74,0,246,48,17,C.green)
+        badge:SetPoint("TOPLEFT",f,"TOPLEFT",28,-(f:GetHeight()-38))
+        badge:SetSize(254,36)
+        badge.flash=R.Art(badge,"Gleam",0,0,254,36,C.green,.39)
+        badge.mark=R.Art(badge,"Seal",0,4,27,27)
+        badge.text=R.Text(badge,"",39,0,213,36,13,C.green)
         f.seal=badge
     end
     local badge=f.seal
-    R.FitLabel(badge.text,R.Title(t).."   /   "..L("Full"),17,C.green,246)
+    R.FitLabel(badge.text,R.Title(t).."   /   "..L("Full"),13,C.green,213)
     badge.age=0
     badge:SetAlpha(still and 1 or 0)
-    if still then badge.mark:SetSize(42,42) badge.flash:SetAlpha(.3) end
+    if still then badge.mark:SetSize(27,27) badge.flash:SetAlpha(.3) end
     badge:Show()
     badge:SetScript("OnUpdate",function(self,dt)
         self.age=self.age+dt
@@ -263,17 +283,16 @@ local function transition(f,t)
         if still then return end
         local u=math.min(1,age/.23)
         self:SetAlpha(math.min(1,age*11,(2.1-age)*3))
-        self.mark:SetSize(28+14*u+7*math.sin(u*math.pi),28+14*u+7*math.sin(u*math.pi))
+        self.mark:SetSize(17+10*u+5*math.sin(u*math.pi),17+10*u+5*math.sin(u*math.pi))
         self.flash:SetAlpha(.23+.55*(1-u))
     end)
 end
 local function create()
     if R.main then return end
-    local f=R.NewWindow("RaidRecallPlanner",1040,569,"Raid Recall","main")
+    local f=R.NewWindow("RaidRecallPlanner",1040,513,"Raid Recall","main")
     R.main=f
-    f.caption:SetWidth(158)
-    R.Text(f,"ROSTER  &  RECRUITMENT",239,15,242,37,14,C.gold)
-    f.buildLabel=R.Text(f,R.version,814,15,103,37,13,C.muted,"RIGHT")
+    f.caption:SetWidth(118)
+    f.buildLabel=R.Text(f,R.version,895,565,143,23,12,C.muted,"RIGHT")
     f:HookScript("OnHide",function(self)
         if R.CancelRosterMove then R.CancelRosterMove() end
         previous,remaining=nil,nil
@@ -293,15 +312,16 @@ function R.Render()
     f.shell:SetAlpha(R.db.settings.opaque and 1 or .96)
     local t=R.Team()
     R.db.page=R.Page(R.db.page,t.id)
-    R.FitLabel(f.buildLabel,G.dev and L("Local preview") or R.version,13,C.muted,103)
+    R.FitLabel(f.buildLabel,G.dev and L("Local preview") or R.version,12,C.muted,143)
     if f.seal and (previous~=t or R.Count(t)<t.cap) then
         f.seal:SetScript("OnUpdate",nil)
         f.seal:Hide()
     end
     if G.Manage(t.id) then transition(f,t) else previous,remaining=nil,nil end
     header(f.body,t)
+    R.Rule(f.body,0,562,1040,1,C.muted,.17)
     f.content:ClearAllPoints()
-    f.content:SetPoint("TOPLEFT",f.body,"TOPLEFT",0,(R.db.page=="week" or R.db.page=="community") and -102 or -145)
+    f.content:SetPoint("TOPLEFT",f.body,"TOPLEFT",0,(R.db.page=="week" or R.db.page=="community") and -91 or R.db.page=="settings" and -93 or -127)
     f.content:SetSize(1040,420)
     R.views[R.db.page](f.content,t)
 end

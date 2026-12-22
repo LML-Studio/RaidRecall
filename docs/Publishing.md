@@ -1,6 +1,6 @@
-# Distribution planning · 0.1.0-alpha.2
+# Distribution planning · 0.1.0-alpha.3
 
-This page prepares the guild signup alpha for Forever. A source revision, an installable archive, a tagged release and an approved listing have separate checks. A public download, a reserved slug and native certification are all unconfirmed here.
+This page prepares the compact planner alpha for Forever. A source revision, an installable archive, a tagged release and an approved listing have separate checks. A public download, a reserved slug and native certification are all unconfirmed here.
 
 ## Identity
 
@@ -13,7 +13,7 @@ This page prepares the guild signup alpha for Forever. A source revision, an ins
 | Data | `RaidRecallDB`, schema 1 per character |
 | Entry points | `/raidrecall` and **Raid Recall → Toggle Raid Recall**, initially unbound |
 | Toggle / named frames | `RaidRecall_Toggle`, `RaidRecallPlanner`, `RaidRecallRecruitDock`, `RaidRecallDialog` |
-| Source version / intended filename | `0.1.0-alpha.2` · `RaidRecall-0.1.0-alpha.2.zip` |
+| Source version / intended filename | `0.1.0-alpha.3` · `RaidRecall-0.1.0-alpha.3.zip` |
 | Target | WoW Forever 1.60.1.71542, interface 16001. Recheck before distribution. |
 | Revision | Record the exact source commit and archive SHA-256 with the candidate. |
 
@@ -37,11 +37,11 @@ Install the **RaidRecall** folder under `_forever_/Interface/AddOns/` while the 
 
 ### Changelog
 
-Guild signup alpha. Adds team permissions, private applications, version checks with local history and optional dungeon referrals. Check the [guild guide](Guild.md) before managing a shared team. This build retains the first alpha's per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
+Compact planner alpha. The raid board groups seven teams beside a single team view. The roster and reserve list keep related controls together. On login, in-game messages can refresh the board and retry pending applications. Check the [guild guide](Guild.md) before managing a shared team. This build retains the first alpha's per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
 
 ## Reproduce the source package
 
-From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.2.zip`. The build refuses to overwrite an existing ZIP. Preserve it outside the output directory before rebuilding. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
+From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.3.zip`. The build refuses to overwrite an existing ZIP. Preserve it outside the output directory before rebuilding. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
 
 ## Artwork and gallery
 

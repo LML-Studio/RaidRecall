@@ -2,7 +2,7 @@ local _, R = ...
 R.views = {}
 R.raids = {"Barrow Deeps", "Hyjal Summit", "Onyxia's Lair"}
 R.media = "Interface\\AddOns\\RaidRecall\\Media\\"
-R.version = "0.1.0-alpha.2"
+R.version = "0.1.0-alpha.3"
 
 function R.Safe(v)
     if issecretvalue and issecretvalue(v) then return false end

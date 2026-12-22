@@ -35,6 +35,7 @@ function UI:SetVertexColor(...) self.rgb={...} end
 function UI:SetColorTexture(r,g,b,a) self.rgb={r,g,b} self.alpha=a end
 UI.SetTextColor=UI.SetVertexColor
 function UI:SetBlendMode(m) self.blend=m end
+function UI:SetTexCoord(u,v,t,b) self.uv={u,v,t,b} end
 function UI:SetTexture(path) self.image=path:match("([^\\]+)$") end
 function UI:SetAlpha(a) self.alpha=a end
 function UI:SetScript(k,fn) self.scripts[k]=fn end
@@ -93,7 +94,7 @@ local function render(tag,live)
     for _,v in ipairs(frames) do
         if v.strata=="TOOLTIP" then
             if live and v==R.main.notice then
-                assert(v:IsShown() and v.parent==R.main and v.y>=625 and v.y+v.h<=650 and v.x+v.w<=1046)
+                assert(v:IsShown() and v.parent==R.main and v.y>=R.main.content.y+430 and v.y+v.h<R.main:GetHeight() and v.x+v.w<R.main.buildLabel.x)
             elseif not live then v:run("OnUpdate",4) end
         end
     end
@@ -164,6 +165,10 @@ assert(not banner.pressed:IsShown())
 banner:run("OnClick","LeftButton")
 assert(R.db.team==6 and R.db.page=="roster")
 render("roster")
+local checked=find("In")
+local before=table.concat(checked.label.rgb,",")
+checked:run("OnEnter") checked:run("OnLeave")
+assert(before==table.concat(checked.label.rgb,","),"Hover must restore attendance color")
 press("Paste list")
 assert(RaidRecallDialog:IsVisible())
 render("paste")
@@ -263,7 +268,7 @@ for _,locale in ipairs({"frFR","esES"}) do
     R.Assign(R.Team(),40,{name="Ena North",role="Healer",spec="Restoration",class="Shaman"})
     R.Render()
     local seal=R.main.seal
-    assert(seal:IsShown() and seal.x+seal.text.x+seal.text.w<R.main.buildLabel.x)
+    assert(seal:IsShown() and seal.x+seal.text.x+seal.text.w<R.main.notice.x and seal.y+seal.h<R.main:GetHeight())
     render("seal"..locale)
 end
 R.db.settings.locale="enUS"
@@ -372,9 +377,62 @@ do
         R.Go(v,5)
         assert(R.db.page=="community" and not pcall(find,"Recruitment"))
     end
+    local function previewWindow()
+        local originalScale=initial.windows.main.scale
+        local previous=R.main:GetScale()
+        press("-")
+        assert(R.main:GetScale()<previous and initial.windows.main.scale==originalScale)
+        R.main.grip:run("OnDragStart")
+        R.main.grip:run("OnDragStop")
+        assert(R.db.windows.main.x and R.db.windows.main~=initial.windows.main)
+        R.Align(true)
+    end
+    previewWindow()
     render("member")
+    -- Physical footprint stays consistent when the global UI scale changes.
+    local lw,lh=UIParent:GetWidth(),UIParent:GetHeight()
+    local savedWindow=R.db.windows.main
+    R.db.windows.main={}
+    for _,height in ipairs({1080,1440,2160}) do
+        local pixels=height*16/9
+        GetPhysicalScreenSize=function() return pixels,height end
+        local previousWidth
+        for _,scale in ipairs({.64,1,1.35,1.875}) do
+            UIParent:SetSize(pixels/scale,height/scale)
+            UIParent:SetScale(scale)
+            R.Align()
+            local width=R.main:GetWidth()*R.main:GetEffectiveScale()
+            assert(width<pixels*.54 and width>pixels*.36)
+            if previousWidth then assert(math.abs(width-previousWidth)<1) end
+            previousWidth=width
+            if scale==1 then render("member"..height) end
+            for i=1,30 do press("-") end
+            assert(R.main:GetWidth()*R.main:GetEffectiveScale()>=width*.799)
+            R.Align(true)
+        end
+    end
+    GetPhysicalScreenSize=nil
+    UIParent:SetSize(lw,lh)
+    UIParent:SetScale(1)
+    R.db.windows.main=savedWindow
+    R.Align()
     press("Restoration Shaman  /  Healer")
     render("signup")
+    R.CloseModal()
+    UIParent:SetSize(3840,2160)
+    R.Align()
+    press("Restoration Shaman  /  Healer")
+    local box=RaidRecallDialog.body.fieldOrder[1]
+    local text=box:GetText()
+    local canvas=RaidRecallDialog.canvas
+    for _,dims in ipairs({{3840,2160},{840,532},{1920,1080}}) do
+        UIParent:SetSize(dims[1],dims[2])
+        frames[2]:run("OnEvent","UI_SCALE_CHANGED")
+        assert(canvas:GetWidth()*canvas:GetScale()<dims[1] and canvas:GetHeight()*canvas:GetScale()<dims[2])
+        assert(R.HasModal() and RaidRecallDialog.body.fieldOrder[1]==box and box:GetText()==text)
+    end
+    UIParent:SetSize(lw,lh)
+    R.Align()
     press("Core")
     press("Send signup")
     assert(R.Team().response.status=="Received")
@@ -386,6 +444,7 @@ do
     press("Leader preview")
     assert(G.Manage(5) and not G.Can(5) and not G.IsGM())
     assert(R.main.content.rrPool.button[5].rrPool.text[3].text=="2 open")
+    previewWindow()
     render("leader")
     press("Signups   1")
     render("applications")
@@ -435,8 +494,9 @@ do
     G.Init()
     assert(G.Mode()=="guild" and G.IsGM() and G.Manage(2))
     R.Go("community",5)
+    render("unpublished")
     press("Permissions")
-    press("[ ]  Raid officers")
+    press("Raid officers")
     render("permissions")
     press("Save permissions")
     assert(G.Can(5,"Mira Dawn") and not G.Can(6,"Mira Dawn") and not G.Can(5,"River Bell"))
@@ -496,6 +556,7 @@ do
     G.Refresh()
     assert(not R.HasModal() and not G.Manage(5) and R.db.page=="community")
     assert(not pcall(find,"Permissions") and not pcall(find,"Manage team"))
+    render("applicant")
     press("Sign up")
     press("Bench")
     press("Send signup")
@@ -508,9 +569,19 @@ do
     shared.needs=originalNeeds
     assert(R.Readable(R.db))
     press("Settings")
-    press("Dungeon referrals   ·   Off")
+    local function toggleReferrals(state)
+        for _,b in ipairs(frames) do
+            if b.kind=="Button" and b.tip=="Dungeon referrals" and b:IsVisible() then
+                assert(b.rrPool.text[2].text==state)
+                b:run("OnClick","LeftButton")
+                return
+            end
+        end
+        error("Missing referral toggle")
+    end
+    toggleReferrals("Off")
     assert(not R.db.settings.noReferrals)
-    press("Dungeon referrals   ·   On")
+    toggleReferrals("On")
     assert(R.db.settings.noReferrals)
     R.Go("community",5)
     for _,entry in ipairs(R.languages) do
@@ -526,5 +597,6 @@ do
     press("Send signup")
     press("Cancel")
     assert(not pcall(find,"Sign up") and not pcall(find,"My signup"))
+    render("emptyMember")
     print("Guild UI passed: dual preview, role boundaries, approval, version evidence, stale posts and recovery.")
 end

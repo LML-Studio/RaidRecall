@@ -69,6 +69,7 @@ end
 function R.Button(_,label,x,y,w,h,fn) buttons[label]=fn end
 function R.Toast() assert(not combat) end
 function R.Panel() return {} end
+R.Rule=R.Panel
 function R.Art() end
 function R.Text() end
 function R.PrepareChat(mode,target,text)
