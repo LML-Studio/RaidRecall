@@ -404,9 +404,14 @@ do
         local r=members[i]
         return r[1],r[2],r[3],nil,nil,nil,nil,nil,r.offline~=true
     end
-    local expiry
-    C_Timer={After=function(delay,fn) if delay==60 then expiry=fn end end}
-    C_ChatInfo={RegisterAddonMessagePrefix=function() return true end,SendAddonMessage=function() error("Unexpected transmission") end}
+    local expiry,delivery=nil,{}
+    C_Timer={After=function(delay,fn)
+        if delay==60 then expiry=fn elseif delay==.2 then delivery[#delivery+1]=fn end
+    end}
+    local function drain()
+        while #delivery>0 do table.remove(delivery,1)() end
+    end
+    C_ChatInfo={RegisterAddonMessagePrefix=function() return true end,SendAddonMessage=function() return 0 end}
     G.Init()
     assert(G.Mode()=="guild" and G.IsGM() and G.Manage(2))
     R.Go("community",5)
@@ -416,8 +421,10 @@ do
     press("Save permissions")
     assert(G.Can(5,"Mira Dawn") and not G.Can(6,"Mira Dawn") and not G.Can(5,"River Bell"))
     press("Check versions")
+    drain()
     assert(expiry==nil,"opening cached results must not request a version")
     press("Refresh")
+    drain()
     local ts=GetServerTime()
     G.OnPacket("W",{tostring(ts),"2.0"},"Mira Dawn","WHISPER")
     G.OnPacket("W",{tostring(ts),"1.5"},"River Bell","WHISPER")
@@ -428,17 +435,22 @@ do
     GetServerTime=function() return ts+600 end
     expiry()
     press("Refresh")
+    drain()
     GetServerTime=function() return ts+661 end
     expiry()
     assert(G.VersionHistory(false)["river bell"].status=="No reply")
     assert(G.VersionHistory(false)["river bell"].version=="1.5")
     assert(G.VersionHistory(false)["mira dawn"].version=="2.0")
     render("versions")
+    R.CloseModal()
     R.db.settings.locale="frFR"
-    R.NetworkChanged()
+    R.Render()
+    press(R.L("Check versions"))
     render("versionsFR")
+    R.CloseModal()
     R.db.settings.locale="enUS"
-    R.NetworkChanged()
+    R.Render()
+    press("Check versions")
     press("Guild reminder")
     assert(R.HasModal())
     R.CloseModal()

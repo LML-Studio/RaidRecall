@@ -7,7 +7,7 @@ local G = R.Guild
 local roles = {Tank=true, Healer=true, DPS=true, ["Melee DPS"]=true, ["Ranged DPS"]=true}
 local preferences = {Core=true, Bench=true, Either=true, Withdraw=true}
 local decisions = {Received=true, Core=true, Bench=true, Declined=true, Withdrawn=true}
-local scope, partial, versions, throttle, census, lastAttempt, directed
+local scope, partial, versions, throttle, census, lastAttempt, directed, dispatched
 local startRaidCheck, raidCensus
 
 local function key(week,id) return week.."/"..id end
@@ -489,12 +489,12 @@ local function sendRaid(text,target)
 end
 local function answerRaid(sender,nonce,issued,now)
     if now<answerAfter or now-issued>=15 or issued>now+2 or (answered[sender] or 0)>now
-        or versionCooldown(R.db,"raidReplyAt") then return end
+        or versionCooldown(R.db,"versionReplyAt") then return end
     local members,position=raidMembers()
     if not members or members[R.Key(sender)]~=sender then return end
     for name,expires in pairs(answered) do if expires<=now then answered[name]=nil end end
     answered[sender],answerAfter=now+600,now+600
-    R.db.raidReplyAt=now
+    R.db.versionReplyAt=now
     local owner=G.Me()
     -- Stagger by raid index and recheck both names at send time. Never
     -- fall back to a broadcast if the requester's whisper is unavailable.
@@ -550,13 +550,13 @@ startRaidCheck=function()
 end
 local function checkRaid()
     local now=R.Now()
-    if now<scanAfter or versionCooldown(R.db,"raidScanAt") then return false,"One check per 10 minutes." end
+    if now<scanAfter then return false,"One check per 10 minutes." end
     local members=raidMembers()
     if not members then return false,"Raid check unavailable. Check the raid roster outside combat." end
     sequence=(sequence+1)%1000
     local nonce=string.format("%010d-%03d",now,sequence)
     if not sendRaid("V~"..nonce) then return false,"Could not send the raid version check." end
-    scanAfter,R.db.raidScanAt=now+600,now
+    scanAfter,R.db.versionScanAt=now+600,now
     raidCensus={nonce=nonce,at=now,owner=G.Me(),members=members}
     census,versions=nil,{[R.Key(G.Me())]=R.version}
     if G.PresenceCheck then G.PresenceCheck(true,members) end
@@ -566,11 +566,10 @@ end
 function G.CheckVersions(raid,targets)
     if raid~=nil and type(raid)~="boolean" then return false,"Choose a guild or raid check." end
     if not manager() then return false,"Team management access required." end
+    if versionCooldown(R.db,"versionScanAt") then return false,"One check per 10 minutes." end
     session()
     if raid==true then return checkRaid() end
     if not online() then return false,"Guild roster unavailable." end
-    local data=G.Data()
-    if versionCooldown(data,"scanAt") then return false,"One check per 10 minutes." end
     local nonce=tostring(R.Now())
     local selected
     if targets then
@@ -586,11 +585,22 @@ function G.CheckVersions(raid,targets)
         end
         if count==0 then return false end
     elseif not G.Send("V",{nonce}) then return false,"Could not queue the version check." end
-    data.scanAt=R.Now()
-    raidCensus,census,versions,directed=nil,nonce,{[R.Key(G.Me())]=R.version},selected
-    if G.PresenceCheck then G.PresenceCheck(false,selected) end
-    notify()
+    R.db.versionScanAt=R.Now()
+    raidCensus,census,versions,directed,dispatched=nil,nonce,{},selected,nil
     return true
+end
+-- Queue admission does not prove the client accepted a message. Begin
+-- waiting only for recipients whose query was accepted by the transport.
+function G.VersionDispatched(nonce,target)
+    if nonce~=census or not online() then return end
+    local first=not dispatched
+    dispatched=dispatched or {}
+    if target then dispatched[R.Key(target)]=target end
+    if first then
+        versions[R.Key(G.Me())]=R.version
+        if G.PresenceCheck then G.PresenceCheck(false,target and dispatched or nil) end
+    elseif G.PresenceInclude and target then G.PresenceInclude(target) end
+    if R.VersionChanged then R.VersionChanged() end
 end
 function G.Versions(raid)
     session()
@@ -603,18 +613,18 @@ function G.OnPacket(kind,f,sender,channel)
     session()
     if kind=="V" and (channel=="GUILD" or channel=="WHISPER") and #f==1
         and number(f[1],math.max(1,R.Now()-60),R.Now()+2) then
-        local data=G.Data()
-        if versionCooldown(data,"replyAt") then return end
+        if versionCooldown(R.db,"versionReplyAt") then return end
         local authorized=false
         for i=1,7 do if G.Can(i,sender) then authorized=true break end end
-        if authorized and G.Send("W",{f[1],R.version},sender) then data.replyAt=R.Now() end
+        if authorized and G.Send("W",{f[1],R.version},sender) then R.db.versionReplyAt=R.Now() end
         return
     end
     if channel=="GUILD" then
         if kind=="Q" and #f==0 then return sync(sender) end
     elseif channel=="WHISPER" then
         if kind=="W" and census and #f==2 and f[1]==census and R.Now()-tonumber(census)<=60
-            and (not directed or directed[R.Key(sender)]==sender) and not versions[R.Key(sender)]
+            and (not G.PresenceCheck or dispatched and (not directed or dispatched[R.Key(sender)]==sender))
+            and not versions[R.Key(sender)]
             and type(f[2])=="string" and #f[2]<=32 and f[2]:match("^[%w_.+-]+$") and f[2]:find("%d") then
             versions[R.Key(sender)]=f[2]
             if G.PresenceReply then G.PresenceReply(false,sender,f[2]) end

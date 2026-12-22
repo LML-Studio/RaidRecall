@@ -137,6 +137,9 @@ advance(60)
 assert(record(guest,true).status=="Verified")
 login()
 assert(record(guest,true).version=="1.4")
+G.PresenceCheck(true,members)
+G.PresenceReply(true,first,"2.2")
+assert(record(first).version=="2.2" and record(first,true).version=="2.2" and not record(guest))
 local copy=record(guest,true)
 copy.version="Invalid"
 assert(record(guest,true).version=="1.4")
@@ -226,4 +229,29 @@ onlineNow=true
 listener(nil,"GUILD_ROSTER_UPDATE")
 advance(600)
 assert(#sent==5,"no idle scan or automatic query when disabled")
-print("Presence OK: durable positives, scoped status, offline preservation, ten-minute guard, guests and expiry")
+local previously=transport.VersionHistory()[first:lower()].checked
+C_ChatInfo.SendAddonMessage=function() return 7 end
+assert(transport.CheckVersions())
+advance(62)
+assert(transport.VersionHistory()[first:lower()].checked==previously,"failed dispatch counted as silence")
+advance(600)
+db.settings.manualVersions=false
+assert(transport.CheckVersions(false,{[first:lower()]=first}))
+db.settings.manualVersions=true
+advance(62)
+assert(transport.VersionHistory()[first:lower()].checked==previously,"canceled check counted as silence")
+advance(600)
+db.settings.manualVersions=false
+function GetNumGuildMembers() return 3 end
+local previousRoster=GetGuildRosterInfo
+function GetGuildRosterInfo(i)
+    if i==3 then return other,"Recruit",4,nil,nil,nil,nil,nil,true end
+    return previousRoster(i)
+end
+listener(nil,"GUILD_ROSTER_UPDATE")
+C_ChatInfo.SendAddonMessage=function(_,_,_,name) return name==first and 7 or 0 end
+assert(transport.CheckVersions(false,{[first:lower()]=first,[other:lower()]=other}))
+advance(62)
+assert(transport.VersionHistory()[first:lower()].checked==previously)
+assert(transport.VersionHistory()[other:lower()].status=="No reply")
+print("Presence OK: durable positives, ten-minute guard, partial dispatch, cancellations, guests and expiry")

@@ -229,6 +229,7 @@ group[2]=peer
 assert(not host.CheckVersions(true))
 group[2]=applicant
 assert(#sent==0 and host.CheckVersions(true) and not host.CheckVersions(true))
+assert(not host.CheckVersions(false),"guild check replaced a live raid check")
 local query=sent[1].text
 assert(#sent==1 and query:match("^V~%d+%-%d+$"))
 packet(2,"RAID",lead,"P~7~1~2")
@@ -267,7 +268,7 @@ frames[1]:receive("GROUP_ROSTER_UPDATE")
 assert(not host.Versions()[peer:lower()] and host.Versions()[applicant:lower()]==R.version)
 group[3]=peer
 now=now+599
-assert(not host.CheckVersions(true))
+assert(not host.CheckVersions(true) and not host.CheckVersions(false))
 now=now+1
 assert(host.CheckVersions(true))
 packet(2,"RAID",lead,query)
@@ -285,4 +286,11 @@ assert(not host.Versions()[peer:lower()])
 raiding=false
 frames[1]:receive("GROUP_ROSTER_UPDATE")
 assert(not next(host.Versions()))
+raiding=true
+now=now+600
+assert(host.CheckVersions(false) and not host.CheckVersions(true))
+now=now+599
+assert(not host.CheckVersions(true))
+now=now+1
+assert(host.CheckVersions(true))
 print("Raid census OK: guild members and guests, private replies, cooldown, scope, expiry, role and combat guards")

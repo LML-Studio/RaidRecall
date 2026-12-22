@@ -183,6 +183,9 @@ local function pump()
         if result~=true and result~=0 then
             G.lastError="Guild message not sent"
             if R.NetworkChanged then R.NetworkChanged() end
+            if item.kind=="V" and R.HasModal and R.HasModal() then R.Toast(G.lastError) end
+        elseif item.kind=="V" and G.VersionDispatched then
+            G.VersionDispatched(item.fields[1],item.target)
         end
     end
     if #queue>0 then scheduled=true C_Timer.After(0.2,pump) end

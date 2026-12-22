@@ -151,7 +151,23 @@ function G.PresenceReply(raid,name,version)
     if not check or check.raid~=raid or check.pending[k]~=name or R.Now()-check.at>60 then return end
     check.list[k]={name=name,version=version,at=R.Now(),status="Verified",checked=check.at}
     check.pending[k]=nil
-    if raid then trim(check.list) else s.again[k]=nil end
+    if raid then
+        trim(check.list)
+        -- A live raid reply from an exact guild identity is also positive
+        -- evidence on the guild page. Guests never become guild members.
+        local member=G.Roster()[k]
+        if member and member.name==name then
+            s.history.guild[k]={name=name,version=version,at=R.Now(),status="Verified",checked=check.at}
+            s.again[k]=nil
+        end
+    else s.again[k]=nil end
+end
+function G.PresenceInclude(name)
+    local s=active
+    if not current(s) or not s.check or s.check.raid then return end
+    local k=R.Key(name)
+    local row=G.Roster()[k]
+    if row and row.name==name and row.online then s.check.pending[k]=name end
 end
 function G.PresenceCheck(raid,members)
     local s=active
