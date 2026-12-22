@@ -2,11 +2,11 @@
 
 # Raid Recall – Roster & Recruitment
 
-**Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and see which former guests you have already contacted.
+**Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and review previous attempts to contact a guest before reaching out.
 
 **WoW Forever only · 0.1.0-alpha.2 · Source build.** [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
 
-Guild members can publish or receive raid information according to their **team permissions**. The add-on exchanges data with other clients in the game. **Invite now** can request a live group invitation. Ordinary chat messages require you to review the destination and press Enter.
+Guild members can publish or receive raid information according to their **team permissions**. On login, the add-on can sync published needs and retry pending applications with other clients in the game. **Invite now** can request a live group invitation. Ordinary chat messages require you to review the destination and press Enter.
 
 ## Start with one team
 
@@ -24,11 +24,11 @@ Guild members can publish or receive raid information according to their **team 
 
 | Goal | Control |
 | --- | --- |
-| Compare starts, seats and arrivals | **Raid week** → **Ledger**. Return to **Standards** to pick a raid by sight. |
+| Compare teams | With access to all seven teams, choose **Raid week** → **Ledger**. Return to **Standards** to pick a raid by sight. |
 | Switch from Barrow Deeps D to Hyjal B | Select the team in the strip. Keep working in the same tab. |
 | Use an existing sign-up sheet | **Roster** → **Paste list** → **Preview list**. Check skipped names and reserves before adding. |
 | Check an arrival or correct a mistake | Use **+** beside a player or **Next check-in**. Open **History** to correct a record. |
-| Find a replacement | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
+| Fill a seat | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
 | Move, resize or recover a panel | Drag its header, scroll over it or use **− / +**. Choose **Settings** → **Reset windows** to recenter. |
 | Open or hide the planner | Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. No minimap button. |
 
@@ -40,9 +40,15 @@ English is the default. Translations cover French, German, Spanish, Brazilian Po
 
 These **offline renders of the Lua layout** use fictional players, illustrative scenery and substitute fonts. They show the add-on's controls and textures. Native rendering and input in Forever still need a field test.
 
-[![The raid week with the cursor over Hyjal and six open seats across seven teams](docs/gallery/alpha-hover2.png)](docs/gallery/alpha-hover2.png)
+**Guild member** · Hyjal A needs a tank and a healer. The application for a bench spot is still queued. The French layout shows both the open seats and the player's own status.
 
-[Member board in French](docs/gallery/guild-member.png) · [Guild master permissions](docs/gallery/guild-permissions.png) · [Check online versions](docs/gallery/guild-versions.png)
+[![A member reviews two openings on Hyjal A and a queued signup](docs/gallery/guild-member.png)](docs/gallery/guild-member.png)
+
+[Guild master permissions](docs/gallery/guild-permissions.png) · [Check versions and the last response](docs/gallery/guild-versions.png)
+
+**Personal planner** · The unguilded view opens on seven teams. A manager can also use the private planner on teams they manage.
+
+[![The raid week with the cursor over Hyjal and six open seats across seven teams](docs/gallery/alpha-hover2.png)](docs/gallery/alpha-hover2.png)
 
 [Resume an opening](docs/gallery/alpha-resume.png) · [Review a trusted guest](docs/gallery/alpha-profile.png) · [Keep a single draft on screen](docs/gallery/alpha-mini.png) · [Check the full team](docs/gallery/alpha-closed.png) · [Plan forty seats](docs/gallery/alpha-forty.png) · [Prepare another week](docs/gallery/alpha-schedule.png)
 
