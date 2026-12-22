@@ -33,6 +33,7 @@ function repeatView(){
   const label=futureDays[n][t.raid];
   const queued=names.filter(p=>!source.replies?.[p.key]);
   const available=names.filter(p=>source.replies?.[p.key]==='Available').length;
+  const answered=names.filter(p=>['Available','Declined'].includes(source.replies?.[p.key])).length;
   return `<div class="headline"><div><div class="kicker">Repeat raids · Server time</div><h1>Upcoming weeks</h1></div>
     <div class="choices">${futureLabels.map((l,i)=>button('weekPick',i,l,'secondary',`aria-pressed="${n===i}"`)).join('')}</div></div>
     <div class="context"><span><strong>${week?'Week prepared':'Standing player pools'}</strong> &nbsp; · &nbsp; 7 teams &nbsp; · &nbsp; ${poolTotal} names</span>
@@ -40,7 +41,7 @@ function repeatView(){
     ${switcher()}
     <div class="headline small"><h2>${title(t)}</h2><span>${label} · ${esc(source.time)} &nbsp; / &nbsp; ${t.cap} seats</span></div>
     <div class="context">
-    <span>${names.length-reserves} regulars · ${reserves} reserves · <strong>${available} available</strong></span>
+    <span>${names.length-reserves} regulars · ${reserves} reserves · <strong>${answered?available+' available · '+answered+' replied':'No replies yet'}</strong></span>
     ${week?'<div class="choices">'+button('exception',t.id,'Adjust this week','secondary')+(queued.length?button('batch',t.id,`Review reminders · ${queued.length}`,'primary'):names.length?'All requests reviewed':'No recipients')+'</div>':button('pool',t.id,'Edit player pool','secondary')}</div>
     <div class="poollist">${names.map(p=>{
       const record=source.replies?.[p.key];
@@ -61,6 +62,8 @@ function editPool(once=false){
     pool.members=Array.from(modal.querySelectorAll('[type=checkbox]:checked'),el=>Number(el.value));
     go('repeat'); info(once?'This week updated. Other dates unchanged.':'Defaults saved for unprepared weeks.');
   });
+  const clock=$('dialog [type=time]'), save=$('dialog [data-act=accept]');
+  clock.oninput=()=>{save.disabled=!validTime(clock.value);};
 }
 function prepareWeek(n){
   const plan=series();
@@ -88,7 +91,9 @@ function reviewBatch(){
       const id=Number(field.value);
       if(names.some(p=>p.key===id)&&!data.replies[id]){data.replies[id]='Asked';total++;}
     }
-    persist();render();info(total+' marked as Asked. Nothing sent.');
+    persist();render();
+    ($('[data-act=batch]')||$('[data-act=exception]'))?.focus();
+    info(total+' marked as Asked. Nothing sent.');
   });
 }
 function reminder(id) {
@@ -98,12 +103,20 @@ function reminder(id) {
   if(!person)return;
   const last=data.replies[id],when=futureDays[n][t.raid]+' at '+data.time;
   const choices=['Asked','Available','Declined'];
+  if(last==='Asked')choices.push('Undo request');
   ask(person.name,`<p>${title(t)} · ${esc(when)} · ${person.key>=t.cap?'Reserve':person.role}</p>
     <div class="quote">Hi ${person.name}! Are you free for ${title(t)} on ${esc(when)} server time${person.key>=t.cap?' as a reserve':''}?</div>
     <p class="note">${last?'Already reviewed for this team. Update the reply only.':'Offline preview. Record a sample request or reply. Nothing will be sent.'}</p>
     <label>Sample status<select>${choices.map(c=>`<option ${last===c?'selected':''}>${c}</option>`).join('')}</select></label>`,'Save status',()=>{
     if(future()!==week||current()!==t)return;
-    data.replies[id]=$('dialog select').value;
+    const next=$('dialog select').value;
+    if(next==='Undo request'&&last==='Asked'){
+      delete data.replies[id];
+      persist(); render(`[data-act=reminder][data-id="${id}"]`);
+      info('Request cleared. Review this person again. Nothing sent.');
+      return;
+    }
+    data.replies[id]=next;
     persist();render(`[data-act=reminder][data-id="${id}"]`);info('Status saved for '+title(t)+'. No invitation sent.');
   });
 }
