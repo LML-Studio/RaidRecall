@@ -1,6 +1,6 @@
 ![Raid Recall — Roster & Recruitment](docs/gallery/banner.png)
 
-# Raid Recall
+# Raid Recall – Roster & Recruitment
 
 **Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and see which former guests you have already contacted.
 

@@ -463,7 +463,33 @@ function R.Confirm(title,message,accept,fn)
         R.Button(p,accept,290,138,235,38,function() R.CloseModal() fn() end,"gold")
     end)
 end
+local function expire(self,dt)
+    self.ttl=self.ttl-dt
+    if self.ttl<=0 then self:Hide()
+    elseif not R.db.settings.still then self:SetAlpha(math.min(1,self.ttl*4)) end
+end
 function R.Toast(msg)
+    local main=R.main
+    if main and main:IsShown() and not (modal and modal:IsShown()) then
+        if toast then toast:Hide() end
+        if not main.notice then
+            -- The last content control ends at y=625. The resize grip begins at x=1046.
+            local notice=CreateFrame("Frame",nil,main)
+            main.notice=notice
+            notice:SetFrameStrata("TOOLTIP")
+            position(notice,main,76,626,944,22)
+            notice.message=label(notice)
+            position(notice.message,notice,20,0,904,22)
+            notice.message:SetJustifyH("CENTER")
+            notice:SetScript("OnUpdate",expire)
+        end
+        local notice=main.notice
+        fit(notice.message,R.L(msg),15,C.gold,904)
+        notice.ttl=3.5
+        notice:SetAlpha(1)
+        notice:Show()
+        return
+    end
     if not toast then
         toast=CreateFrame("Frame",nil,UIParent)
         toast:SetFrameStrata("TOOLTIP")
@@ -476,22 +502,8 @@ function R.Toast(msg)
         toast.message:SetJustifyH("CENTER")
         toast.message:SetWordWrap(true)
         font(toast.message,16,C.gold)
-        toast:SetScript("OnUpdate",function(self,dt)
-            self.ttl=self.ttl-dt
-            if self.ttl<=0 then self:Hide()
-            elseif not R.db.settings.still then self:SetAlpha(math.min(1,self.ttl*4)) end
-        end)
+        toast:SetScript("OnUpdate",expire)
     end
-    toast:ClearAllPoints()
-    local main=R.main
-    if main and main:IsShown() and main.seal and main.seal:IsShown() then
-        local cx,cy=main:GetCenter()
-        if cy and cy*main:GetScale()<UIParent:GetHeight()*.28 then
-            toast:SetPoint("TOP",UIParent,"TOP",0,-12)
-        else
-            toast:SetPoint("BOTTOM",UIParent,"BOTTOM",0,12)
-        end
-    else toast:SetPoint("TOP",UIParent,"TOP",0,-42) end
     toast:SetScale(math.min(1,UIParent:GetWidth()/632))
     toast.message:SetText(R.L(msg))
     toast.ttl=3.5

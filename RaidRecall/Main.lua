@@ -240,6 +240,7 @@ local function create()
     f:HookScript("OnHide",function(self)
         if R.CancelRosterMove then R.CancelRosterMove() end
         previous,remaining=nil,nil
+        if self.notice then self.notice:Hide() end
         if self.seal then self.seal:SetScript("OnUpdate",nil) self.seal:Hide() end
         R.Clear(self.body)
         R.Clear(self.content)

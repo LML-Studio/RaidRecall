@@ -185,7 +185,7 @@ end
 function R.Absent(t,name)
     for _,record in ipairs(R.db.history[R.Key(name)] or {}) do
         if record.id==t.id and record.date==t.date and record.status=="Absent" then
-            return R.L("Absent").."   /   "..R.L("History").."  >  "..R.L("Correct")
+            return R.L("Absent").."   /   "..R.L("Bench").."  >  "..R.L("History").."  >  "..R.L("Correct")
         end
     end
 end

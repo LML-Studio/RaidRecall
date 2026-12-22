@@ -39,7 +39,13 @@ Install the **RaidRecall** folder under `_forever_/Interface/AddOns/` while the 
 
 First Forever alpha. Adds week and ledger views, roster import, attendance, bench suggestions, reusable player pools, per-date replies, a detachable recruitment window and private guest history. This build introduces a per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
 
+## Reproduce the source package
+
+From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.1.zip`. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
+
 ## Artwork and gallery
+
+The following [weekly overview](gallery/alpha-hover2.png), [saved search](gallery/alpha-resume.png), [detached window](gallery/alpha-mini.png), [trusted guest](gallery/alpha-profile.png) and [completed team](gallery/alpha-closed.png) are offline layouts derived from the alpha's Lua and media. Use them to plan the corresponding client captures. The earlier browser mock-ups below document the original study.
 
 - [400 × 400 PNG avatar](gallery/avatar.png) · [Vector source](../concept/horn.svg). An original gold horn turns back into an arrow.
 - [Project banner](gallery/banner.png) · [Layout source](press.html). The valley and triptych were generated for this concept using OpenAI ImageGen. Original vector, layout and browser audio preview were created for this project. No game art, player data or bundled fonts are included.

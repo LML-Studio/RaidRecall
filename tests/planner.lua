@@ -54,7 +54,7 @@ function UI:SetFocus() self.focus=true end
 function UI:ClearFocus() self.focus=false end
 function UI:SetMaxLetters(n) self.max=n end
 function UI:SetMaxBytes(n) self.bytes=n end
-for s in ("Raise Enable SetMovable SetClampedToScreen EnableMouse EnableMouseWheel RegisterForDrag RegisterForClicks RegisterEvent UnregisterEvent SetAutoFocus SetTextInsets SetMultiLine SetFontObject SetCursorPosition HighlightText ClearAllPoints SetShadowColor SetShadowOffset SetJustifyV SetBlendMode StartMoving StopMovingOrSizing SetClipsChildren SetScrollChild SetVerticalScroll"):gmatch("%S+") do UI[s]=noop end
+for s in ("Raise Enable SetMovable SetClampedToScreen EnableMouse EnableMouseWheel RegisterForDrag RegisterForClicks RegisterEvent UnregisterEvent SetAutoFocus SetTextInsets SetMultiLine SetFontObject SetCursorPosition HighlightText ClearAllPoints SetShadowColor SetShadowOffset SetJustifyV StartMoving StopMovingOrSizing SetClipsChildren SetScrollChild SetVerticalScroll"):gmatch("%S+") do UI[s]=noop end
 UIParent=make("Frame")
 UIParent:SetSize(1440,900)
 SlashCmdList,UISpecialFrames={},{}
@@ -85,9 +85,12 @@ local function press(name) find(name):run("OnClick","LeftButton") end
 local function render(tag,live)
     for _,v in ipairs(frames) do
         if v.strata=="TOOLTIP" then
-            if live then assert(v:IsShown() and v.anchor=="BOTTOM") else v:run("OnUpdate",4) end
+            if live and v==R.main.notice then
+                assert(v:IsShown() and v.parent==R.main and v.y>=625 and v.y+v.h<=650 and v.x+v.w<=1046)
+            elseif not live then v:run("OnUpdate",4) end
         end
     end
+    if live then assert(R.main.notice and R.main.notice:IsShown()) end
     if capture then capture(tag,frames) end
 end
 frames[2]:run("OnEvent","ADDON_LOADED","Unrelated")
@@ -137,7 +140,7 @@ render("hover1")
 local x=banner.spark.x
 mx=298
 banner:run("OnUpdate",.2)
-assert(x~=banner.spark.x)
+assert(x~=banner.spark.x and banner.glow.blend=="ADD" and #banner.motes==5)
 render("hover2")
 banner:run("OnLeave")
 assert(not banner.glow.shown and not banner:GetScript("OnUpdate"))
