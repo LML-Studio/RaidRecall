@@ -482,6 +482,16 @@ function R.Toast(msg)
             elseif not R.db.settings.still then self:SetAlpha(math.min(1,self.ttl*4)) end
         end)
     end
+    toast:ClearAllPoints()
+    local main=R.main
+    if main and main:IsShown() and main.seal and main.seal:IsShown() then
+        local cx,cy=main:GetCenter()
+        if cy and cy*main:GetScale()<UIParent:GetHeight()*.28 then
+            toast:SetPoint("TOP",UIParent,"TOP",0,-12)
+        else
+            toast:SetPoint("BOTTOM",UIParent,"BOTTOM",0,12)
+        end
+    else toast:SetPoint("TOP",UIParent,"TOP",0,-42) end
     toast:SetScale(math.min(1,UIParent:GetWidth()/632))
     toast.message:SetText(R.L(msg))
     toast.ttl=3.5

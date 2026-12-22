@@ -267,11 +267,8 @@ end
 local function place(t, member, preview)
     local slot, dest = person(member), preview or t
     if not slot or R.Find(dest,slot.name) or R.Conflict(t,slot.name) then return false, "Check this player's other assignments." end
-    for _,record in ipairs(R.db.history[R.Key(slot.name)] or {}) do
-        if record.id==t.id and record.date==t.date and record.status=="Absent" then
-            return false,"Recorded absent. Review History before placing."
-        end
-    end
+    local absent=R.Absent(t,slot.name)
+    if absent then return false,absent end
     slot.reserve = nil
     slot.preferredSeat = nil
     if member.reserve then

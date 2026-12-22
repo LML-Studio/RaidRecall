@@ -194,6 +194,12 @@ R.Assign(t,40,nil)
 R.Changed()
 assert(t.seats[40].role=="Healer" and not t.draft[40])
 assert(t.contacts[R.Key(name)].state~="Assigned" and R.LastContact(name))
+R.db.history[R.Key(name)]={{name=name,id=t.id,date=t.date,status="Absent"}}
+click(name)
+click("Assign seat")
+assert(not accept and not t.seats[40].name)
+R.CloseModal()
+R.db.history[R.Key(name)]=nil
 assert(not window.body.buttons["Review announcement"])
 now=now+30
 click("Review announcement")

@@ -34,6 +34,7 @@ function UI:SetWordWrap(v) self.wrap=v end
 function UI:SetVertexColor(...) self.rgb={...} end
 function UI:SetColorTexture(r,g,b,a) self.rgb={r,g,b} self.alpha=a end
 UI.SetTextColor=UI.SetVertexColor
+function UI:SetBlendMode(m) self.blend=m end
 function UI:SetTexture(path) self.image=path:match("([^\\]+)$") end
 function UI:SetAlpha(a) self.alpha=a end
 function UI:SetScript(k,fn) self.scripts[k]=fn end
@@ -81,8 +82,12 @@ local function find(name)
     error("Missing button "..name)
 end
 local function press(name) find(name):run("OnClick","LeftButton") end
-local function render(tag)
-    for _,v in ipairs(frames) do if v.strata=="TOOLTIP" then v:run("OnUpdate",4) end end
+local function render(tag,live)
+    for _,v in ipairs(frames) do
+        if v.strata=="TOOLTIP" then
+            if live then assert(v:IsShown() and v.anchor=="BOTTOM") else v:run("OnUpdate",4) end
+        end
+    end
     if capture then capture(tag,frames) end
 end
 frames[2]:run("OnEvent","ADDON_LOADED","Unrelated")
@@ -222,12 +227,15 @@ RaidRecallRecruitDock:Hide()
 assert(R.Assign(R.Team(),40,{role="Healer",spec="Restoration",class="Shaman"}))
 R.Go("guests")
 render("guests")
+UIParent:SetSize(840,532)
+R.Align()
 R.db.settings.still=true
 R.Go("recruit")
 press("Sela Ash")
 press("Assign seat")
 press("Assign seat")
 assert(R.main.seal:IsShown() and R.main.seal.alpha==1 and R.Count(R.Team())==40)
+render("still",true)
 R.main.seal:run("OnUpdate",3)
 assert(not R.main.seal:IsShown())
 R.Assign(R.Team(),40,{role="Healer",spec="Restoration",class="Shaman"})
@@ -236,6 +244,9 @@ press("+  Restoration Shaman")
 RaidRecallDialog.body.fieldOrder[1]:SetText("Ena North")
 press("Save")
 assert(R.main.seal:IsShown() and R.main.seal.alpha==1)
+render("stillRoster",true)
+UIParent:SetSize(1440,900)
+R.Align()
 R.main.seal:run("OnUpdate",3)
 R.Assign(R.Team(),40,{role="Healer",spec="Restoration",class="Shaman"})
 R.db.settings.still=false
@@ -278,6 +289,22 @@ R.Align()
 assert(R.main:GetScale()*R.main:GetWidth()<840)
 R.Go("week")
 render("compact")
+for _,id in ipairs({2,4}) do
+    R.Go("recruit",id)
+    local box=R.main.content.fieldOrder[1]
+    box:SetText("Draft "..id)
+    box:run("OnTextChanged",true)
+end
+R.Initialize(RaidRecallDB)
+R.Go("week")
+local barrow=R.main.content.rrPool.panel[1]
+local foot=barrow.rrPool.button[6]
+assert(foot.rrPool.text[2].text:find("Resume D"))
+foot:run("OnClick","LeftButton")
+assert(R.db.team==4 and R.Team().recruitSeat==9)
+R.Go("week")
+press("Resume recruitment")
+assert(R.db.team==4 and R.Team().recruitSeat==9)
 RaidRecall_Toggle()
 for _,v in ipairs(frames) do
     assert(not (v:IsVisible() and v:GetScript("OnUpdate") and v.kind=="Button"))

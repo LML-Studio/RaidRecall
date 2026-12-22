@@ -534,7 +534,7 @@ local function profile(t,i,name,g,v)
             end,row.state == state and "active" or nil,"Record the response for this date only.")
         end
         local conflict = R.Find(t,name) or R.Conflict(t,name)
-        local warning = conflict and "Already planned on this date. Check rosters before inviting."
+        local warning = R.Absent(t,name) or conflict and "Already planned on this date. Check rosters before inviting."
             or (i and selected and not fits(t.seats[i],selected) and "Role mismatch. Choose a compatible seat or visit.")
             or "A planned seat and a live invitation are separate decisions."
         R.Text(p,warning,16,227,570,52,15,conflict and C.red or C.muted)
@@ -547,9 +547,10 @@ local function profile(t,i,name,g,v)
         R.Button(p,"Assign seat",400,283,186,42,function()
             if not check() then return end
             if not i then return R.Toast("Choose an open seat first.") end
-            if conflict or (selected and not fits(t.seats[i],selected)) then return R.Toast(warning) end
+            if R.Absent(t,name) or conflict or (selected and not fits(t.seats[i],selected)) then return R.Toast(warning) end
             R.Confirm("Confirm assignment",name.."\n"..title(t).."\n"..needLabel(t,i),"Assign seat",function()
                 if not check() then return end
+                if R.Absent(t,name) then return R.Toast(R.Absent(t,name)) end
                 local person = selected or t.seats[i] or {}
                 local ok, err = R.Assign(t,i,{name=name,guest=true,role=person.role,class=person.class,spec=person.spec})
                 if not ok then return R.Toast(err) end
@@ -659,9 +660,11 @@ function R.views.guests(p,t)
         end
     end
     R.Text(p,i and L("Recruiting for").."  ·  "..needLabel(t,i) or "All seats filled",12,372,535,39,16,C.gold)
-    R.Button(p,"Previous",724,372,106,39,function() guestPage=(guestPage-2)%pages+1 R.Render() end)
-    R.Text(p,guestPage.." / "..pages,835,372,76,39,15,C.muted,"CENTER")
-    R.Button(p,"Next",916,372,116,39,function() guestPage=guestPage%pages+1 R.Render() end)
+    if pages>1 then
+        R.Button(p,"Previous",724,372,106,39,function() guestPage=(guestPage-2)%pages+1 R.Render() end)
+        R.Text(p,guestPage.." / "..pages,835,372,76,39,15,C.muted,"CENTER")
+        R.Button(p,"Next",916,372,116,39,function() guestPage=guestPage%pages+1 R.Render() end)
+    end
 end
 
 local function contacts(t,i)
@@ -695,9 +698,11 @@ local function contactRows(p,t,i)
     R.Text(p,L("Follow-up & trusted matches").."  ·  "..#list,279,217,362,37,17,C.gold)
     if i then R.Button(p,"Add candidate",652,217,148,37,function() addCandidate(t,i) end) end
     R.Button(p,"Guest book",807,217,125,37,function() R.Go("guests",t.id) end)
-    R.Button(p,candidatePage.."/"..pages.."  >",939,217,93,37,function()
-        candidatePage=candidatePage%pages+1 R.Render()
-    end,nil,"Next candidates")
+    if pages>1 then
+        R.Button(p,candidatePage.."/"..pages.."  >",939,217,93,37,function()
+            candidatePage=candidatePage%pages+1 R.Render()
+        end,nil,"Next candidates")
+    end
     if #list == 0 then
         R.Text(p,"No candidates yet. Add a name or mark a past guest as trusted.",279,283,750,62,16,C.muted)
     end

@@ -182,6 +182,13 @@ function R.Label(s)
     end
     return R.L("Open seat")
 end
+function R.Absent(t,name)
+    for _,record in ipairs(R.db.history[R.Key(name)] or {}) do
+        if record.id==t.id and record.date==t.date and record.status=="Absent" then
+            return R.L("Absent").."   /   "..R.L("History").."  >  "..R.L("Correct")
+        end
+    end
+end
 function R.UpdateAssignments(t)
     for _,row in pairs(t.contacts or {}) do
         if row.state=="Assigned" then

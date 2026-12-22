@@ -53,7 +53,7 @@ local function standards(p)
             slots,bench=slots+open,bench+#t.bench
             if open>0 then
                 full=false
-                if not focus or saved and not draft then focus,draft=id,saved end
+                if not focus or saved and (not draft or R.db.weeks[R.db.week].resume==id) then focus,draft=id,saved end
             end
             local y=120+i*48
             local b=R.Button(col,"",5,y,328,46,function() enterTeam(id,"roster") end,"quiet",
@@ -88,7 +88,7 @@ local function standards(p)
         local foot=R.Button(col,"",6,313,326,36,function() enterTeam(target,full and "bench" or "recruit",draft) end,"quiet",
             full and "Review bench" or "Recruitment")
         R.Text(foot,bench.." "..L("on bench"),8,0,130,36,14,C.muted)
-        R.Text(foot,(draft and L("Resume").."   " or "")..(full and L("Full") or openingCount(slots)).."   >",134,0,183,36,16,full and C.green or C.gold,"RIGHT")
+        R.Text(foot,(draft and L("Resume").." "..teams()[target].letter.."   " or "")..(full and L("Full") or openingCount(slots)).."   >",134,0,183,36,16,full and C.green or C.gold,"RIGHT")
         R.Art(p,"Tip",x,349,338,34,accent[r])
     end
 end

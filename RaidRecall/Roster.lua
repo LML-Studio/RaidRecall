@@ -33,6 +33,8 @@ local function validateName(text)
     if name ~= "" and name == text:match("^ *(.-) *$") and name:find("[%a\128-\255]") then return name end
 end
 local function claim(t, name, kind, index)
+    local absent=R.Absent(t,name)
+    if absent then return absent end
     local place, n = R.Find(t, name)
     if place and (place ~= kind or n ~= index) then return R.L("Already on this team") end
     local other = R.Conflict(t, name)
@@ -263,10 +265,13 @@ local function exchange(ref, index, expected)
         t.seats[ref.index], t.draft[ref.index] = expected, nil
     end
     local draft=t.draft[index]
+    local previous=filled(expected) and t.contacts[R.Key(expected.name)]
+    local restore=previous and previous.state=="Assigned" and previous
     t.seats[index], t.draft[index] = s, nil
     R.UpdateAssignments(t)
     moving = nil
     undo = { ref = ref, index = index, expected = expected, count = #t.bench, draft=draft, date=t.date, time=t.time }
+    if restore then undo.assignment=restore undo.at=restore.at end
     R.Changed()
     R.Toast(s.name .. "  ·  " .. R.L("Seat") .. " " .. index)
 end
@@ -281,6 +286,10 @@ local function revert(t)
     elseif filled(former) then t.bench[ref.index] = ref.value
     else table.insert(t.bench, ref.index, ref.value) end
     t.seats[index], t.draft[index] = former, change.draft
+    local row=change.assignment
+    if row and row==t.contacts[R.Key(former.name)] and row.at==change.at and row.state=="Unverified" then
+        row.state="Assigned"
+    end
     R.UpdateAssignments(t)
     finish("Move undone")
 end
