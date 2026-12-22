@@ -1,6 +1,6 @@
 # Raid Recall field guide
 
-**WoW Forever · 0.1.0-alpha.1**. These pages live in the source repository. The [player guide](Planner.md) describes the add-on. The [concept walkthrough](Concept.md) describes the earlier browser simulation.
+**WoW Forever · 0.1.0-alpha.2**. Start with [guild permissions and signups](../Guild.md) or the [leader's planner](Planner.md). The [concept walkthrough](Concept.md) covers the earlier browser simulation.
 
 ## For raid leaders
 

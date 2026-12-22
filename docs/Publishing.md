@@ -1,6 +1,6 @@
-# Distribution planning · 0.1.0-alpha.1
+# Distribution planning · 0.1.0-alpha.2
 
-This page prepares the first Forever alpha. A source revision, an installable archive, a tagged release and an approved listing have separate checks. A public download, a reserved slug and native certification are all unconfirmed here.
+This page prepares the guild signup alpha for Forever. A source revision, an installable archive, a tagged release and an approved listing have separate checks. A public download, a reserved slug and native certification are all unconfirmed here.
 
 ## Identity
 
@@ -13,7 +13,7 @@ This page prepares the first Forever alpha. A source revision, an installable ar
 | Data | `RaidRecallDB`, schema 1 per character |
 | Entry points | `/raidrecall` and **Raid Recall → Toggle Raid Recall**, initially unbound |
 | Toggle / named frames | `RaidRecall_Toggle`, `RaidRecallPlanner`, `RaidRecallRecruitDock`, `RaidRecallDialog` |
-| Source version / intended filename | `0.1.0-alpha.1` · `RaidRecall-0.1.0-alpha.1.zip` |
+| Source version / intended filename | `0.1.0-alpha.2` · `RaidRecall-0.1.0-alpha.2.zip` |
 | Target | WoW Forever 1.60.1.71542, interface 16001. Recheck before distribution. |
 | Revision | Record the exact source commit and archive SHA-256 with the candidate. |
 
@@ -23,25 +23,25 @@ Use the following English copy only after reviewing the [native checks](Verifica
 
 ### Summary
 
-Plan seven raid teams, reopen saved recruitment drafts and bring trusted guests back for the next raid night.
+Manage seven raid teams, share open roles with your guild and sign up for a starting spot or the bench.
 
 ### Description
 
-Raid Recall helps one raid leader manage four Barrow Deeps groups, two Hyjal Summit teams and an Onyxia raid in WoW Forever. Compare planned seats, attendance and reserves across the week. Paste sign-ups, preview the assignments and move players between groups in your plan.
+Raid Recall helps your guild coordinate four Barrow Deeps groups, two Hyjal Summit teams and an Onyxia raid in WoW Forever. Compare planned seats, attendance and reserves across the week. Paste sign-ups, preview the assignments and move players between groups in your plan.
 
 A team short on healers? Save the role, class or specialization. Keep the search open in a small window while you play. Review a former guest's last contact before reaching out. You choose one destination and press Enter in game chat to send. A separate **Invite now** confirmation can request a live group invitation when permitted.
 
-Prepare another week from standing player pools. Record replies, place available players and review bench suggestions. Only the leader needs the add-on. Plans, guest visits and contact details are saved per character. The add-on does not store whisper text or send automatic reminders. There is no Discord or calendar synchronization.
+Prepare another week from standing player pools. Record replies, place available players and review bench suggestions. Install across the guild for in-game applications. Managers can enter other players manually. The guild master assigns managers per team. Share open roles and counts over in-game add-on messages. Plans, guest visits and contact details are saved per character. The add-on does not store whisper text or send automatic reminders. There is no Discord or calendar synchronization.
 
 Install the **RaidRecall** folder under `_forever_/Interface/AddOns/` while the game is closed. Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. There is no minimap button. Settings include reduced motion, sound controls, opaque windows and a choice of languages. English is the default. Partial translations cover French, Spanish, German, Brazilian Portuguese, Russian and simplified and traditional Chinese. Font coverage depends on your client.
 
 ### Changelog
 
-First Forever alpha. Adds week and ledger views, roster import, attendance, bench suggestions, reusable player pools, per-date replies, a detachable recruitment window and private guest history. This build introduces a per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
+Guild signup alpha. Adds team permissions, private applications, version checks with local history and optional dungeon referrals. Check the [guild guide](Guild.md) before managing a shared team. This build retains the first alpha's per-character save format. Browser concept data does not transfer. Keep your settings when replacing the add-on folder.
 
 ## Reproduce the source package
 
-From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.1.zip`. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
+From a clean checkout with Python 3.10 or later, run `python tests/package.py` at the repository root. It reads only committed runtime files at HEAD and creates `dist/RaidRecall-0.1.0-alpha.2.zip`. Each entry must match the working copy byte for byte, including LF line endings. The script checks file hashes after compression. Different compression libraries may change the hash of the entire ZIP. Extract a fresh copy and repeat the [Lua checks](../CONTRIBUTING.md#run-the-checks) from its parent directory with the original test scripts.
 
 ## Artwork and gallery
 
