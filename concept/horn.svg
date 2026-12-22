@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" role="img" aria-label="A gold horn curling back into an arrow">
+  <defs>
+    <linearGradient id="brass" x1=".2" x2=".6" y2="1">
+      <stop stop-color="#ffefad"/><stop offset=".24" stop-color="#d59843"/><stop offset=".46" stop-color="#8c4b27"/><stop offset=".64" stop-color="#e7a54e"/><stop offset=".83" stop-color="#ffdf89"/><stop offset="1" stop-color="#995125"/>
+    </linearGradient>
+    <linearGradient id="rim" x2="1" y2=".35">
+      <stop stop-color="#925529"/><stop offset=".4" stop-color="#ffeda6"/><stop offset=".55" stop-color="#e3a04c"/><stop offset=".78" stop-color="#fff3ba"/><stop offset="1" stop-color="#ae682a"/>
+    </linearGradient>
+    <radialGradient id="bore" cx=".65" cy=".8"><stop stop-color="#140f16"/><stop offset=".7" stop-color="#70351a"/><stop offset="1" stop-color="#d88c37"/></radialGradient>
+  </defs>
+  <path d="M27 69C22 26 80 5 112 37L123 24 126 63 87 57 101 47C80 23 41 34 27 69Z" fill="url(#rim)" stroke="#ffe1a1" stroke-width="1.6"/>
+  <path d="M43 37Q81 6 113 39L122 29" fill="none" stroke="#fff0b4" stroke-width="3"/>
+  <path d="M19 80C35 140 120 122 129 74L141 77C126 151 38 164 12 99Z" fill="url(#brass)" stroke="#ecb361" stroke-width="2"/>
+  <path d="M26 100 Q79 161 132 89 Q87 173 26 100" fill="#ffdf82"/>
+  <path d="M122 71L147 77 144 85 120 79Z" fill="url(#rim)" stroke="#ffde90" stroke-width="2"/>
+  <path d="M47 54C44 88 70 109 102 103L92 134Q41 155 13 101Z" fill="url(#brass)" stroke="#985d33" stroke-width="2"/>
+  <path d="M43 75Q48 113 94 112L81 124Q47 122 30 97Z" fill="#ffd477" opacity=".78"/>
+  <path d="M62 97L37 128 30 121 55 91Z M77 102L62 139 71 140 87 104Z" fill="url(#rim)" stroke="#8a522d" stroke-width="2"/>
+  <ellipse cx="31" cy="79" rx="33" ry="14" transform="rotate(-55 31 79)" fill="url(#bore)" stroke="url(#rim)" stroke-width="7"/>
+  <path d="M51 122L53 107 67 104 65 119Z" fill="#2f949b" stroke="#ffe097" stroke-width="3"/>
+  <path d="M54 108L65 106 58 114Z" fill="#adeede"/>
+  <path d="M81 65L84 75 94 78 84 81 81 91 78 81 68 78 78 75Z" fill="#ffebaa"/>
+</svg>
