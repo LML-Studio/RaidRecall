@@ -1,8 +1,14 @@
 # Verification
 
-## 0.1.0-alpha.2 · WoW Forever
+## 0.1.0-alpha.3 · WoW Forever
 
 **Target for first trials** — Forever 1.60.1.71542, interface 16001. Native acceptance is pending. Recheck the active build and source revision for every trial. A matching folder, passing simulation or downloaded archive establishes only the specific check performed.
+
+### Display checks
+
+Open the board at 1920 × 1080, 2560 × 1440 and 3840 × 2160. Check the game UI scale and try **Settings → Reset windows** before judging the default. At 1440p look for all seven teams, one highlighted selection and a readable primary action. Change resolution during a signup. Confirm the typed text survives and Cancel remains reachable. Check that zoom, dragging and the detached window work on the live client.
+
+The offline harness checks these resolutions across four simulated UI scales. It also checks repeated zoom, open forms, returning hover colors and status messages sharing space with the completion seal. The owner's earlier trial only confirmed opening the previous alpha in Forever. This layout still needs a new trial.
 
 ### Offline coverage
 

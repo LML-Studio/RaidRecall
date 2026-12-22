@@ -4,9 +4,11 @@
 
 **Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and review previous attempts to contact a guest before reaching out.
 
-**WoW Forever only · 0.1.0-alpha.2 · Source build.** [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
+**WoW Forever only · 0.1.0-alpha.3 · Source build.** [Install the add-on](docs/wiki/Planner.md#install-update-or-roll-back) · [Guild setup and signups](docs/Guild.md) · [Validation still needed in Forever](docs/Verification.md)
 
 Guild members can publish or receive raid information according to their **team permissions**. On login, the add-on can sync published needs and retry pending applications with other clients in the game. **Invite now** can request a live group invitation. Ordinary chat messages require you to review the destination and press Enter.
+
+The turquoise marker follows the selected team. The gold button shows its main action. On a 1440p display, the planner starts at about 1,140 × 621 pixels. Saved zoom takes priority within display limits.
 
 ## Start with one team
 
@@ -29,7 +31,7 @@ Guild members can publish or receive raid information according to their **team 
 | Use an existing sign-up sheet | **Roster** → **Paste list** → **Preview list**. Check skipped names and reserves before adding. |
 | Check an arrival or correct a mistake | Use **+** beside a player or **Next check-in**. Open **History** to correct a record. |
 | Fill a seat | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
-| Move, resize or recover a panel | Drag its header, scroll over it or use **− / +**. Choose **Settings** → **Reset windows** to recenter. |
+| Move, resize or recover a panel | Drag the horn or title. Scroll there or use **− / +** to zoom. **Settings → Reset windows** restores automatic sizing. |
 | Open or hide the planner | Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. No minimap button. |
 
 We recommend installing Raid Recall across the guild. A manager can still enter players manually. Roster names, attendance history, contacts and guest notes stay on the planner's character. Published counts and requests travel separately through [in-game messages](docs/Guild.md#what-travels). No external service is required.

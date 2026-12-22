@@ -1,6 +1,6 @@
 # Run guild signups
 
-**WoW Forever · 0.1.0-alpha.2** · [Install or roll back](wiki/Planner.md#install-update-or-roll-back) · [Client trial checklist](Verification.md)
+**WoW Forever · 0.1.0-alpha.3** · [Install or roll back](wiki/Planner.md#install-update-or-roll-back) · [Client trial checklist](Verification.md)
 
 Install across the guild for in-game replies. You can still add people who use a signup sheet or play without Raid Recall. The controls below describe this source build. Two-client behavior in Forever still needs verification.
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-alpha.3 · Compact raid planner
+
+- Pick a team from the list on the left. Read its planned headcount and available roles on the right. A turquoise marker tracks your selection, and the main action appears in gold.
+- Compare teams across shared columns. Read groups of five on the roster, select a reserve to review a swap and detach a smaller recruitment window.
+- Use the title or the bottom edge to move the planner. Zoom adapts to your display until you choose a custom size. Open forms stay on screen when the resolution changes.
+- Existing character settings, saved searches and guild messages keep their formats. No extra dependencies.
+
 ## 0.1.0-alpha.2 · Guild signups
 
 - Give the guild master control of each team's managers by rank or character. Show members a lightweight board.
