@@ -1,0 +1,244 @@
+-- Offline UI contract harness. The renderer is deliberately smaller than FrameXML.
+local UI, frames, audio, settings = {}, {}, {}, {}
+local function noop() end
+local function make(kind,name,parent,layer)
+    local v=setmetatable({parent=parent or UIParent,kind=kind,layer=layer or "ARTWORK",scripts={},shown=true,scale=1,alpha=1,level=parent and parent.level+1 or 0}, {__index=UI})
+    frames[#frames+1]=v
+    if name then _G[name]=v end
+    return v
+end
+function UI:CreateTexture(_,layer) return make("Texture",nil,self,layer) end
+function UI:CreateFontString(_,layer) return make("Text",nil,self,layer) end
+function UI:SetSize(w,h) self.w,self.h=w,h end
+function UI:SetWidth(w) self.w=w end
+function UI:SetHeight(h) self.h=h end
+function UI:GetWidth() return self.w or self.parent:GetWidth() end
+function UI:GetHeight() return self.h or self.parent:GetHeight() end
+function UI:SetPoint(k,p,rel,x,y)
+    self.x,self.y=x or 0,-(y or 0)
+    self.anchor=k
+end
+function UI:SetAllPoints() self.anchor="ALL" end
+function UI:GetLeft() return self.x or 0 end
+function UI:GetTop() return self:GetHeight() end
+function UI:GetCenter() return self:GetWidth()/2,self:GetHeight()/2 end
+function UI:SetFrameStrata(s) self.strata=s end
+function UI:SetScale(s) self.scale=s end
+function UI:GetScale() return self.scale end
+function UI:GetEffectiveScale() return self.scale*(self.parent and self.parent:GetEffectiveScale() or 1) end
+function UI:SetText(s) self.text=s self:run("OnTextChanged",false) end
+function UI:GetText() return self.text end
+function UI:SetFont(_,s) self.size=s return true end
+function UI:SetJustifyH(j) self.align=j end
+function UI:SetWordWrap(v) self.wrap=v end
+function UI:SetVertexColor(...) self.rgb={...} end
+function UI:SetColorTexture(r,g,b,a) self.rgb={r,g,b} self.alpha=a end
+UI.SetTextColor=UI.SetVertexColor
+function UI:SetTexture(path) self.image=path:match("([^\\]+)$") end
+function UI:SetAlpha(a) self.alpha=a end
+function UI:SetScript(k,fn) self.scripts[k]=fn end
+function UI:GetScript(k) return self.scripts[k] end
+function UI:HookScript(k,fn)
+    local old=self.scripts[k]
+    self.scripts[k]=function(...) if old then old(...) end fn(...) end
+end
+function UI:run(k,...) if self.scripts[k] then self.scripts[k](self,...) end end
+function UI:IsShown() return self.shown end
+function UI:IsVisible() return self.shown and (not self.parent or self.parent:IsVisible()) end
+function UI:Hide() if self.shown then self.shown=false self:run("OnHide") end end
+function UI:Show() if not self.shown then self.shown=true self:run("OnShow") end end
+function UI:SetShown(v) if v then self:Show() else self:Hide() end end
+function UI:IsMouseOver() return self.over end
+function UI:SetFocus() self.focus=true end
+function UI:ClearFocus() self.focus=false end
+function UI:SetMaxLetters(n) self.max=n end
+function UI:SetMaxBytes(n) self.bytes=n end
+for s in ("Raise Enable SetMovable SetClampedToScreen EnableMouse EnableMouseWheel RegisterForDrag RegisterForClicks RegisterEvent UnregisterEvent SetAutoFocus SetTextInsets SetMultiLine SetFontObject SetCursorPosition HighlightText ClearAllPoints SetShadowColor SetShadowOffset SetJustifyV SetBlendMode StartMoving StopMovingOrSizing SetClipsChildren SetScrollChild SetVerticalScroll"):gmatch("%S+") do UI[s]=noop end
+UIParent=make("Frame")
+UIParent:SetSize(1440,900)
+SlashCmdList,UISpecialFrames={},{}
+CreateFrame=make
+STANDARD_TEXT_FONT="Test"
+Settings={RegisterCanvasLayoutCategory=function(p,n) settings.panel=p return n end,RegisterAddOnCategory=function(c) settings.name=c end}
+GetLocale=function() return "frFR" end
+GetTime=function() return #audio+1 end
+PlaySoundFile=function(file) audio[#audio+1]=file end
+local mx,my=30,70
+GetCursorPosition=function() return mx,my end
+time,date=os.time,os.date
+GetServerTime=function() return 1797926400 end
+C_DateAndTime={GetCurrentCalendarTime=function() return {weekday=3,monthDay=22,month=12,year=2026} end}
+local R={}
+for line in io.lines("RaidRecall/RaidRecall.toc") do
+    local f=line:match("^([%w]+%.lua)")
+    if f then assert(loadfile("RaidRecall/"..f))("RaidRecall",R) end
+end
+local function check(frame,name)
+    if frame.kind=="Button" and frame.label and frame.label.text==name and frame:IsVisible() then return frame end
+end
+local function find(name)
+    for _,v in ipairs(frames) do if check(v,name) then return v end end
+    error("Missing button "..name)
+end
+local function press(name) find(name):run("OnClick","LeftButton") end
+local function render(tag)
+    for _,v in ipairs(frames) do if v.strata=="TOOLTIP" then v:run("OnUpdate",4) end end
+    if capture then capture(tag,frames) end
+end
+frames[2]:run("OnEvent","ADDON_LOADED","Unrelated")
+assert(not R.db)
+frames[2]:run("OnEvent","ADDON_LOADED","RaidRecall")
+assert(settings.name=="Raid Recall" and SLASH_RAIDRECALL1=="/raidrecall" and not SLASH_RAIDRECALL2)
+assert(R.Date("2024-03-01",-1)=="2024-02-29" and R.Date("2026-12-31",1)=="2027-01-01")
+assert(R.Week(2)=="2027-01-04" and R.db.week=="2026-12-21")
+assert(R.Readable(R.db) and not R.Readable({schema=2}) and not R.Readable({weeks={bad=false}}))
+assert(R.Clean("漢字",5)=="漢" and R.Key(" A B ")=="a b")
+SlashCmdList.RAIDRECALL()
+assert(R.main:IsShown() and R.db.page=="week" and #audio==1)
+render("first")
+local week=R.GetWeek(R.db.week)
+assert(#week.teams==7)
+for i,t in ipairs(week.teams) do
+    assert(R.Count(t)==0 and #t.bench==0)
+    local function player(j)
+        return {name=({"Sora","Aela","Tarin","Oren","Nori","Kira","Eris"})[i].." "..({"Stone","Dawn","River","Birch","Lark","Vale","Snow","Wolf","Grey","Moon"})[(j-1)%10+1]..(j>10 and " "..j or ""),
+        role=j<=2 and "Tank" or j<=5 and "Healer" or "DPS",here=j%7~=0}
+    end
+    local wanted=({10,9,10,8,20,18,39})[i]
+    for j=1,wanted do assert(R.Assign(t,j,player(j))) end
+    if i==2 then R.Assign(t,10,{role="Ranged DPS"}) end
+    if i==4 or i==6 then
+        R.Assign(t,wanted+1,{role="Tank"})
+        R.Assign(t,wanted+2,{role="Healer"})
+    end
+    if i==7 then R.Assign(t,40,{role="Healer",class="Shaman",spec="Restoration"}) end
+    if i==5 then
+        for j=1,5 do t.bench[j]=player(20+j) end
+        local list={}
+        for j=1,25 do list[j]=player(j) list[j].reserve=j>20 end
+        R.db.pools[5]={day=3,time="19:30",members=list}
+    end
+end
+press("Ledger")
+render("ledger")
+press("Standards")
+render("home")
+local banner
+for _,f in ipairs(frames) do if f.hero and f:IsVisible() and f.hero.image=="Raid2.tga" then banner=f end end
+assert(banner)
+banner:run("OnEnter")
+banner:run("OnUpdate",.14)
+render("hover1")
+local x=banner.spark.x
+mx=298
+banner:run("OnUpdate",.2)
+assert(x~=banner.spark.x)
+render("hover2")
+banner:run("OnLeave")
+assert(not banner.glow.shown and not banner:GetScript("OnUpdate"))
+R.db.settings.still=true
+banner:run("OnEnter")
+assert(not banner:GetScript("OnUpdate") and banner.edge.shown)
+banner:run("OnLeave")
+R.db.settings.still=false
+banner:run("OnClick","LeftButton")
+assert(R.db.team==6 and R.db.page=="roster")
+render("roster")
+press("Paste list")
+assert(RaidRecallDialog:IsVisible())
+render("paste")
+R.CloseModal()
+find("+  Tank"):run("OnClick","LeftButton")
+local fields=RaidRecallDialog.body.fieldOrder
+assert(#fields>=3)
+fields[1]:run("OnTabPressed")
+assert(fields[2].focus)
+R.CloseModal()
+press("Upcoming")
+R.Go("schedule",5)
+press("Prepare this team")
+render("schedule")
+press("Bench")
+render("bench")
+R.Go("roster",7)
+render("forty")
+press("Recruitment")
+assert(R.Team().recruitSeat==40)
+render("recruit")
+press("Detach")
+assert(RaidRecallRecruitDock:IsShown())
+RaidRecall_Toggle()
+assert(not R.main:IsShown() and RaidRecallRecruitDock:IsShown())
+render("mini")
+press("Review announcement")
+assert(RaidRecallDialog:IsShown() and not R.main:IsShown())
+R.CloseModal()
+R.Changed()
+assert(not R.main:IsShown())
+press("Planner")
+assert(R.main:IsShown())
+assert(R.Assign(R.Team(),40,{name="Sela Ash",role="Healer"}))
+R.Changed()
+assert(R.Count(R.Team())==40 and not R.Team().draft[40])
+assert(not RaidRecallRecruitDock:IsShown())
+assert(R.main.seal:IsShown())
+R.main.seal:run("OnUpdate",.23)
+render("closed")
+R.main.seal:run("OnUpdate",4)
+R.Render()
+assert(not R.main.seal:IsShown() and not R.main.seal:GetScript("OnUpdate"))
+RaidRecallRecruitDock:Hide()
+assert(R.Assign(R.Team(),40,{role="Healer",spec="Restoration",class="Shaman"}))
+R.Go("guests")
+render("guests")
+press("Settings")
+render("settings")
+R.Go("week")
+local function cycle()
+    for i=1,7 do
+        for _,name in ipairs({"week","roster","schedule","bench","guests","recruit","settings"}) do
+            R.Go(name,i)
+            assert(R.db.team==i and R.db.page==name)
+        end
+    end
+end
+cycle()
+local count=#frames
+cycle()
+assert(#frames==count,"Unbounded frame creation")
+for _,entry in ipairs(R.languages) do
+    R.db.settings.locale=entry[1]
+    cycle()
+    R.Go("week")
+    if entry[1]=="frFR" then render("french") end
+end
+R.db.settings.locale="enUS"
+R.Render()
+assert(R.Key("汉字 Élan МИР")=="汉字 élan мир")
+R.db.settings.mute=true
+local silent=#audio
+press("Settings")
+assert(silent==#audio)
+R.db.settings.mute=nil
+local old=R.main:GetScale()
+find("-"):run("OnClick","LeftButton")
+assert(R.main:GetScale()<old)
+R.Align(true)
+assert(R.main:GetScale()==1)
+UIParent:SetSize(840,532)
+R.Align()
+assert(R.main:GetScale()*R.main:GetWidth()<840)
+R.Go("week")
+render("compact")
+RaidRecall_Toggle()
+for _,v in ipairs(frames) do
+    assert(not (v:IsVisible() and v:GetScript("OnUpdate") and v.kind=="Button"))
+end
+R.SetWeek(R.Week(1))
+assert(R.Count(R.Team())==0)
+R.Initialize(RaidRecallDB)
+assert(R.db.week==R.Week(1))
+C_DateAndTime.GetCurrentCalendarTime=function() return {weekday=2,monthDay=4,month=1,year=2027} end
+R.Initialize(RaidRecallDB)
+assert(R.db.week==R.ThisWeek() and R.db.page=="week" and R.Count(R.Team())==0)
+print("Planner passed: lifecycle, motion, dock, calendar, pooled frames, locales, settings and recovery.")

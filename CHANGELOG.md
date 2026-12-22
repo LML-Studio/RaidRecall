@@ -1,6 +1,17 @@
 # Changelog
 
-## Unreleased · Concept 01
+## 0.1.0-alpha.1 · First Forever source build
+
+- Compare four Barrow Deeps teams, two Hyjal Summit teams and one Onyxia team in a weekly overview or a time-ordered ledger.
+- Preview sign-ups, arrange five-player groups, check attendance and review a bench suggestion with its reason.
+- Prepare up to four weeks ahead from the Upcoming shortcuts. Keep regulars and reserves by team. Record replies and place available players after review.
+- Save recruitment drafts by seat, detach a search, review previous outreach and keep a private list of guests who played.
+- Prepare one chat draft or review one live invitation. No background messaging.
+- Add a configurable toggle key, movable and scalable windows, pointer highlights, motion and sound options, and partial translations with English fallback.
+
+First save format, per character. No import from the browser study. Target build and outstanding checks are in [Verification](docs/Verification.md). This entry describes source changes and carries no certification of an in-game run.
+
+## Concept 01 · Browser study
 
 - Compare seven teams in Standards and Ledger. Switch raid and team without leaving the active task.
 - Try independent check-ins, seat exchanges, a bench rotation and recruitment recovery.
@@ -9,4 +20,4 @@
 - Prevent a stale tab from overwriting a more recent plan. Retain the selected seat on cancellation.
 - Add a sample seal transition, an optional chime, reduced motion, compact spacing and opaque panels.
 
-This entry describes the browser study. No WoW build, migration, tag, ZIP or downloadable add-on has been released.
+The browser study remains available separately in [concept/](concept).

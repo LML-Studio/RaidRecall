@@ -1,11 +1,21 @@
 # Raid Recall field guide
 
-**Concept 01** covers one fictional week in an offline browser. These pages are versioned in the repository.
+**WoW Forever · 0.1.0-alpha.1**. These pages live in the source repository. The [player guide](Planner.md) describes the add-on. The [concept walkthrough](Concept.md) describes the earlier browser simulation.
 
-- [Raid leaders](Planner.md) — explore the standards, compare the ledger, check attendance, recover a draft and undo a seat assignment.
-- [Designers and contributors](../Design.md) — compare the two visual directions and follow the evidence behind the product choices.
-- [Testing](../Verification.md) — see which actions were simulated and which require the Forever client.
-- [Submitting changes](../../CONTRIBUTING.md) — run the checks and review scope.
-- [Release planning](../Publishing.md) — check identity, credits, packaging and draft listing copy.
+## For raid leaders
 
-[Back to project](../../README.md)
+- [Install the add-on or restore a previous copy](Planner.md#install-update-or-roll-back)
+- [Prepare a roster from your sign-up sheet](Planner.md#build-a-lineup)
+- [Reopen a draft or recall a guest](Planner.md#fill-an-open-seat)
+- [Review attendance and the bench](Planner.md#check-attendance-and-rotate-the-bench)
+- [Reuse your teams next week](Planner.md#prepare-another-week)
+- [Recover a window and choose a language](Planner.md#controls-and-recovery)
+
+## For contributors
+
+- [Runtime structure, tests and pull requests](../../CONTRIBUTING.md)
+- [Original design research](../Design.md)
+- [Offline coverage and Forever checks](../Verification.md)
+- [Release planning, credits and draft listing](../Publishing.md)
+
+[Back to the project](../../README.md)

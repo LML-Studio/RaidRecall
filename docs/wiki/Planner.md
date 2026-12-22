@@ -1,43 +1,79 @@
-# A week in the planner
+# Run a raid week in Forever
 
-Open [the study](../../concept/index.html) from a local copy. Use only the fictional week. Browser storage may vary for local files. If it is unavailable, keep the tab open.
+Raid Recall starts with seven empty teams. Every Monday-to-Sunday week has four ten-player Barrow Deeps teams, two twenty-player Hyjal Summit teams and one forty-player Onyxia team. The leader keeps the plan on one character. No one else needs to install the add-on.
 
-## Read the week
+## Install, update or roll back
 
-A violet gate identifies Barrow Deeps, a green canopy identifies Hyjal and an ember-lit cavern identifies Onyxia. Names and letters remain visible without the colors. Each letter belongs to its raid. A full roster may still be missing people at check-in.
+1. Close the game. For an update, keep a backup of the previous **RaidRecall** folder and its per-character settings outside the AddOns directory.
+2. Copy the [runtime folder](../../RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc` directly inside it. A GitHub source archive has an outer repository folder. Only install the inner folder containing the manifest.
+3. Start Forever, enable **Raid Recall**, log in and enter `/raidrecall`. **Raid week** should show all seven teams. On first use, check the day and server time before entering names.
 
-| Task | Gesture | Observable result |
-| --- | --- | --- |
-| Compare all seven teams | Choose Ledger | One row per team with server time, planned seats, present players and bench |
-| Switch groups | Select a letter under a raid | Roster, recruitment or bench stays open on the new team |
-| Review attendance | Select Next check-in, or any name | Confirm arrival or clear a mistaken check-in |
-| Move two players | Drag a name onto another, or select a name, Swap, then the other name | Their attendance follows them, with no live changes |
-| Review a vacancy | Select a missing role or Review open seats | The team, role, draft and matching guests appear together |
-| Try a rotation | Open Hyjal A → Bench → Compare seats | Only an unchecked player in the same role can move out |
-| Recall a guest | Trusted PUGs → matching team | Check the highlighted full name and previous contact before previewing a whisper |
-| Undo a filled vacancy | Recruitment → Reopen | Confirm removal of the assignment and its check-in. Contact history remains |
-| Adjust presentation | Use the sliders beside the navigation | Try denser spacing, solid panels, reduced motion and optional sound |
+To roll back, close WoW, move just the new add-on folder outside AddOns and restore your previous copy if one exists. Keep per-character settings. This alpha introduces save format 1. It cannot import the offline browser study. If a different save version is detected, return to a compatible build and keep a backup.
 
-## What survives a reload
+## Build a lineup
 
-Save a sample announcement under Barrow D's healer seat. Reload the same file in the same browser. The saved view, team, role and draft return. The example channel must be chosen again. Closing a dialog cancels its unsaved edits. No draft, hover, double-click or zone change can post to a real channel in this study.
+**Standards** groups teams by raid. **Ledger** puts them in time order. Select a team to open **Roster**. In any team view, choose a different team in the strip to keep working on the same task. The arrows around **This week** change the selected week across all tabs.
 
-A logged mock contact is scoped to one guest and seat. A different team can record a separate outreach after reviewing the last contact. The study records no private conversations. A roster assignment is independent of inviting and checking in.
+To bring in existing sign-ups, choose **Paste list**. Use one full name per line, optionally followed by the role, class and specialization. Separate columns with commas or tabs. Omit the header. Here is a fictional example.
+
+```text
+Eris Vale, Tank, Warrior, Protection
+Sela Ash, Healer, Shaman, Restoration
+Tarin Grey, Ranged DPS
+Aela Stone
+```
+
+Use English roles **Tank**, **Healer**, **DPS**, **Ranged DPS** or **Melee DPS**. Keep spelling consistent for classes and specializations. Split lists into at most 120 rows and fewer than 12,000 bytes per batch. Select **Preview list**. Review each page for skipped rows, same-day conflicts, seat numbers and bench assignments. **Edit list** returns to the input. **Add players** accepts the valid entries. Extra or incompatible sign-ups can go to the bench.
+
+**Read group** offers a separate preview of characters the game can identify in your current group outside combat. Check missing names and roles. A preview cannot infer specializations or confirm attendance.
+
+Drag a name onto another seat, or open the player and choose **Move / swap**. Use **Undo move** while the latest exchange is still eligible. A move can clear drafts attached to the affected seats. Save any text you want to reuse first. Rearranging the plan leaves the live group unchanged.
+
+## Fill an open seat
+
+1. Choose a current or future date. In **Roster**, click an empty seat. Leave the name blank. Pick a role and optionally type the class and specialization. Choose **Save & recruit**.
+2. Under **Recruitment**, verify team, date and seat. Edit the public announcement. A draft belongs to one opening. **Detach** pins that search in a smaller window. Close the large window with **x** and use **Planner** to reopen it. The pinned search stays with its original team even if you select another group.
+3. **Review announcement** shows the draft and previous preparation. Choose one joined channel where recruitment is permitted, then **Open in chat**. Recheck the destination after changing zones. If channel or chat access is uncertain, use **Copy text** and select the recipient manually. Keep the message to one line and 240 bytes or fewer. Avoid commands, links and formatting.
+4. Press **Enter in game chat** only when ready to post. A preparation time tells you when you opened or copied a draft. Check actual chat before repeating it. A zone change, reload or reconnect never posts an announcement.
+
+To resume after a normal logout, sign back in on the same character. Check the selected week, then open the same team and seat. The first opening in a new server week returns to **Raid week**. Use the week arrows for earlier records. Past dates are closed to recruitment.
+
+### Bring back a guest
+
+Switch **Guild member** to **Guest PUG** on a player's roster entry before check-in. Confirmed participation adds a visit. You can also use **Trusted PUGs** → **Record visit** for someone who already played. Verify the full name, date and role. Open the guest and choose **Mark trusted**. This shortlist is private to your character. Removing a guest clears their visits and trust flag while preserving roster and contact records.
+
+Review matching former guests under **Recruitment**, or choose **Add candidate** for a new name. Check the last contact across teams, then choose **Whisper** to review a draft. Record their reply yourself. The add-on stores public drafts and contact details such as date, team, action and status. It does not log private conversations.
+
+| Action | What changes |
+| --- | --- |
+| **Assign seat** | The person fills the planned vacancy. A 39/40 plan with 37 arrivals becomes 40/40 with 37 arrivals. |
+| **Live invite** or **Review invite** → **Invite now** | Attempts a real invitation to your current group if the game permits it. Verify the current group and check whether the invitation arrived before retrying. |
+| **+** beside the player's name | Checks that player in. The example now has 38 arrivals. |
+
+## Check attendance and rotate the bench
+
+**Next check-in** opens the next assigned player without a recorded arrival. **Present**, **Late**, **Partial** and **Left early** count as participation. The arrival count can therefore differ from the number currently online. **Unknown** clears a check-in. Confirming **Absent** reopens the assigned seat. To correct a mistake, return to that week, open **History** and choose **Correct**. Check the proposed change before restoring a player.
+
+A full team can still have five reserves. Use **Bench** to review a suggestion or **Pick a seat** to choose yourself. Five damage dealers cannot automatically cover a healer opening. For a full lineup, the suggestion looks for an unchecked player of the same role. Review class and specialization before confirming.
+
+Choose **Rotation** for an available player you asked to sit out. The next suggestion favors eligible reserves whose last relevant result on this team was a rotation, starting with the oldest outstanding date. A later played run ends that priority. **Volunteered** and simple moves grant no credit. The history keeps up to 32 records per player.
 
 ## Prepare another week
 
-Choose **Upcoming** and one of four future weeks. The template has a separate list for every team. **Edit player pool** adjusts its start time and selects regulars and reserves from the example list. **Prepare all 7 teams** creates a snapshot after review. The current raid week remains unchanged.
+1. Open **Upcoming** while viewing the week you want to reuse. **Save all lineups** adds new starters and reserves to their respective standing pools. **Edit player pool** changes one team's regulars, reserves, day and server time. Use **Add** before **Save pool**. Each pool holds up to 80 names.
+2. Choose a future week with the four shortcuts. **Prepare teams** copies missing lists. **Prepare this team** works on one team. Already prepared lists and existing lineups remain intact. New lists start with no replies or check-ins.
+3. Use **Adjust this date** for a single exception or **Add from pool** for names added later. Removing and re-adding the same name on that date restores its reply. Set the time before outreach or check-in, when it can still change.
+4. Choose a player and **Prepare whisper** for a single availability question. Check the recipient and send in chat yourself. Mark **Asked** after sending. **Mark asked** records people already contacted elsewhere. The selection starts empty. Review shared players individually.
+5. Record **Available** or **Declined**. Use **Undo status** to return one person to the review list. Contact history remains. **Place available** previews compatible placements. Confirming adds regulars to eligible seats and reserves to the bench. This does not invite or check in players.
 
-Use **Adjust this week** for a single absence. Once outreach starts, the time locks so replies remain attached to the right event. Temporarily excluding a player retains any earlier response if you restore them. **Edit future defaults** only affects dates you have yet to prepare.
+**Calendar** opens the game's own calendar when available. It does not create events or synchronize responses. There is no Discord connection, self-sign-up service or automatic recipient list delivery.
 
-Choose **Review reminders** to see unasked regulars and reserves for that team and date. Untick exceptions. **Simulate requests** marks the rest as Asked. Open a name to preview the sample text or record Available or Declined. Asked and answered names leave the reminder queue. If you marked someone as Asked by mistake, open their name, choose Undo request and save. This puts just that player back into the queue. No real message is recalled. Nobody is actually contacted. Responses do not transfer to another week or count as attendance.
+## Controls and recovery
 
-The four future weeks are scheduling previews. Roster, Recruitment and Bench always return to the original December 14–20 sample week. There is no live calendar integration.
+- Toggle the planner with `/raidrecall` or assign **Toggle Raid Recall** under **Key Bindings**. If the add-on options category is available, it also opens the planner.
+- Drag the header to move either window. Scroll over the header, use **− / +** or drag the lower grip to resize. **Settings** → **Reset windows** recenters the panels.
+- Choose **Reduce motion**, **Mute sounds** or **Opaque windows** in **Settings**. The default language is English. **Auto** follows supported client locales. Some text remains English and glyph availability depends on the client font.
+- If a detached search is closed or outdated, revisit **Recruitment** and detach a current vacancy. If a name appears on another team, check both dates before assigning it again.
+- For a reproducible problem, [open an issue](https://github.com/LML-Studio/RaidRecall/issues) with the add-on version, client build and steps using fictional names. Keep saves, real rosters and chat private.
 
-## Keyboard and recovery
-
-Use Tab and Shift+Tab to move, Enter or Space to choose, and Escape to cancel a dialog or exchange. Escape from a detail returns to the week. A newer plan in another tab stops the next stale action and offers a reload. Keep one editing tab open. This study has no multi-user synchronization.
-
-If a view looks wrong, return to Raid week and check the raid name, team letter and time. Reset demo discards this sample week's changes, including drafts and display choices. Retain any fictional text you want to keep before resetting. The study has no import, live game shortcut, installer or upgrade path.
-
-[Field guide](Home.md)
+[Field guide](Home.md) · [Native checks](../Verification.md) · [Concept walkthrough](Concept.md)

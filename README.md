@@ -2,29 +2,41 @@
 
 # Raid Recall
 
-**One week, three raids, seven teams.** Find the next open seat, review who has already been contacted and return to the right team without losing your place.
+**Three raids, seven teams, one week.** Find the group missing a healer, reopen its saved announcement and see which former guests you have already contacted.
 
-**Concept 01 · WoW Forever only.** This repository contains an offline interactive design study. There is no installable add-on or release yet. All names, schedules and attendance are fictional. The art is an illustrated simulation with AI-generated scenery. These are browser renders, not in-game screenshots.
+**WoW Forever only · 0.1.0-alpha.1 · Source build.** The first add-on is in [RaidRecall/](RaidRecall). Client validation is pending. Plan changes stay local. **Invite now** can request a real group invitation. Chat drafts require you to check the destination and press Enter.
 
-[![Seven teams on three raid standards, with a role next to each open seat](docs/gallery/standards.png)](docs/gallery/standards.png)
+## Start with one team
 
-## Try the week
+1. Get the source with **Code → Download ZIP** on GitHub and extract it. With WoW closed, copy only the inner [RaidRecall folder](RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc`, start Forever and enable **Raid Recall**.
+2. Type `/raidrecall` and select **Hyjal B** under **Raid week**. If that date has passed, use **>** beside **This week** to advance a week. Pick an empty seat, choose **Healer**, leave the name blank and select **Save & recruit**.
+3. Edit the announcement, then choose **Detach**. Close the large planner with its **x**. The small window keeps that team's search available. You can review the message without posting it.
 
-1. Copy or clone this repository and open [concept/index.html](concept/index.html) in a local browser. Keep the files together. No server, account or game client is required.
-2. Open **Barrow Deeps D**. Select **Next check-in** to review a planned player, then confirm or cancel. Open **Recruitment** and choose **Healer**.
-3. Switch to **Hyjal B** in the team strip. The view stays on recruitment while the team and its needs change. Switch back to D. Its healer search and attendance are independent.
+**Coming back next week?** In **Upcoming**, choose **Save all lineups** to add regulars and reserves to their team pools. Select a future week and choose **Prepare teams**. Each team gets its own list with fresh replies. You decide who to contact and who gets a seat.
 
-Use **A · Standards** to find a raid by sight, or **B · Ledger** to compare the seven teams by time. Both use one sample week. **Reset demo** clears this study’s browser state after confirmation. Use fictional text only. The study never sends chat, invites anyone or changes a live group.
+[Sample import](docs/wiki/Planner.md#build-a-lineup) · [Installation and recovery](docs/wiki/Planner.md#install-update-or-roll-back) · [Report a problem](https://github.com/LML-Studio/RaidRecall/issues)
 
-## Repeat the schedule
+## Controls
 
-Open **Upcoming**, choose **Hyjal A** and review the 20 regulars and 5 reserves. Edit the pool once, then prepare all seven teams together. Each date starts without replies. **Adjust this week** makes a one-time exception. **Review reminders** excludes people already asked for that team and date.
+| Goal | Control |
+| --- | --- |
+| Compare starts, seats and arrivals | **Raid week** → **Ledger**. Return to **Standards** to pick a raid by sight. |
+| Switch from Barrow Deeps D to Hyjal B | Select the team in the strip. Keep working in the same tab. |
+| Use an existing sign-up sheet | **Roster** → **Paste list** → **Preview list**. Check skipped names and reserves before adding. |
+| Check an arrival or correct a mistake | Use **+** beside a player or **Next check-in**. Open **History** to correct a record. |
+| Find a replacement | Review **Bench** for a compatible reserve or check **Trusted PUGs** for a previous guest. |
+| Move, resize or recover a panel | Drag its header, scroll over it or use **− / +**. Choose **Settings** → **Reset windows** to recenter. |
+| Open or hide the planner | Use `/raidrecall` or assign **Toggle Raid Recall** in Key Bindings. No minimap button. |
 
-[![Four upcoming weeks and a reusable pool of players for Hyjal A](docs/gallery/upcoming.png)](docs/gallery/upcoming.png)
+The planner starts empty. Only the leader needs the add-on. It saves data per character. English is the default. The first translations cover core controls in French, German, Spanish, Brazilian Portuguese, Russian and Chinese (simplified and traditional). Untranslated text stays in English. There is no guild-wide sync, automatic broadcast or calendar invite batch.
 
-The study simulates outreach with checkboxes and sample replies. It does not connect to a calendar or notify players.
+## Explore the original concept
 
-## Compare the two views
+The gallery below shows **browser mock-ups with fictional data and AI-generated scenery**. The installed alpha has its own controls and starts without sample players. [Open the browser study locally](concept/index.html) and follow the [concept walkthrough](docs/wiki/Concept.md) to compare the two layouts without a game client.
+
+[![Seven fictional teams on three raid standards, with a role next to each open seat](docs/gallery/standards.png)](docs/gallery/standards.png)
+
+[![Concept of four upcoming weeks and a reusable pool of players for Hyjal A](docs/gallery/upcoming.png)](docs/gallery/upcoming.png)
 
 | [Weekly ledger](docs/gallery/ledger.png) | [Team roster](docs/gallery/roster.png) |
 | --- | --- |
@@ -34,15 +46,10 @@ The study simulates outreach with checkboxes and sample replies. It does not con
 | [![A tank vacancy with an announcement draft and a former guest](docs/gallery/recruit.png)](docs/gallery/recruit.png) | [![Two shaman candidates distinguished by their full names and contact history](docs/gallery/recall.png)](docs/gallery/recall.png) |
 | Save a draft, reload and return to that team. | Check who was contacted before taking another step. |
 
-One detail worth testing on Friday — [39 planned, 37 present](docs/gallery/recall.png) → review a guest → [40 planned, still 37 present](docs/gallery/full.png). Assigning a seat closes the need. Only a separate check-in changes attendance.
+Friday example in the study — [39 planned, 37 present](docs/gallery/recall.png) → review a guest → [40 planned, still 37 present](docs/gallery/full.png). Assigning a seat closes the need. Only a separate check-in changes attendance.
 
 ## Project guide
 
-| Goal | Start here |
-| --- | --- |
-| Walk through the sample or recover a draft | [Player guide](docs/wiki/Planner.md) |
-| Understand decisions, evidence and deferred features | [Design and research](docs/Design.md) |
-| Reproduce checks or propose a change | [Contributing](CONTRIBUTING.md) · [Wiki sources](docs/wiki/Home.md) |
-| Review validation and launch readiness | [Test record](docs/Verification.md) · [Publishing plan](docs/Publishing.md) · [Changelog](CHANGELOG.md) |
-
-The planned native entry points are `/raidrecall` and a configurable key binding. No minimap button. Native channel permissions, name handling, combat restrictions and saving across game sessions still need Forever testing.
+- [Field guide](docs/wiki/Home.md) and [design research](docs/Design.md)
+- [Contributing and running tests](CONTRIBUTING.md) and [Forever verification checklist](docs/Verification.md)
+- [Changelog](CHANGELOG.md) and [packaging, credits and listing drafts](docs/Publishing.md)

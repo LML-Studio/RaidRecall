@@ -1,0 +1,17 @@
+## Interface: 16001
+## AllowLoadGameType: camelot
+## Title: |cffffd58aRaid Recall|r |cff83d9cf- Roster & Recruitment|r
+## Notes: Plan your raid week, resume recruitment and bring trusted guests back.
+## Notes-frFR: Planifiez vos raids, reprenez le recrutement et retrouvez vos invités.
+## Author: LML Studio
+## Version: 0.1.0-alpha.1
+## IconTexture: Interface\AddOns\RaidRecall\Media\Icon.tga
+## SavedVariablesPerCharacter: RaidRecallDB
+
+Core.lua
+Locale.lua
+UI.lua
+Roster.lua
+Recruit.lua
+Schedule.lua
+Main.lua
