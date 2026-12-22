@@ -10,7 +10,7 @@
 
 1. Get the source with **Code → Download ZIP** on GitHub and extract it. With WoW closed, copy only the inner [RaidRecall folder](RaidRecall) into `_forever_/Interface/AddOns/`. Check for `AddOns/RaidRecall/RaidRecall.toc`, start Forever and enable **Raid Recall**.
 2. Type `/raidrecall` and select **Hyjal B** under **Raid week**. If that date has passed, use **>** beside **This week** to advance a week. Pick an empty seat, choose **Healer**, leave the name blank and select **Save & recruit**.
-3. Edit the announcement, then choose **Detach**. Close the large planner with its **x**. The small window keeps that team's search available. You can review the message without posting it.
+3. Edit the announcement, then choose **Detach**. The planner hides and the small window keeps that team's search available. **Planner** takes you back to that exact opening. You can review the message without posting it.
 
 **Coming back next week?** In **Upcoming**, choose **Save all lineups** to add regulars and reserves to their team pools. Select a future week and choose **Prepare teams**. Each team gets its own list with fresh replies. You decide who to contact and who gets a seat.
 
@@ -30,7 +30,17 @@
 
 The planner starts empty. Only the leader needs the add-on. It saves data per character. English is the default. The first translations cover core controls in French, German, Spanish, Brazilian Portuguese, Russian and Chinese (simplified and traditional). Untranslated text stays in English. There is no guild-wide sync, automatic broadcast or calendar invite batch.
 
-## Explore the original concept
+## Preview the alpha
+
+These **offline renders of the Lua layout** use fictional players, illustrative scenery and substitute fonts. They show the add-on's controls and textures. Native rendering and input in Forever still need a field test.
+
+[![The raid week with the cursor over Hyjal and six open seats across seven teams](docs/gallery/alpha-hover2.png)](docs/gallery/alpha-hover2.png)
+
+[Resume an opening](docs/gallery/alpha-resume.png) · [Review a trusted guest](docs/gallery/alpha-profile.png) · [Keep a single draft on screen](docs/gallery/alpha-mini.png) · [Check the full team](docs/gallery/alpha-closed.png) · [Plan forty seats](docs/gallery/alpha-forty.png) · [Prepare another week](docs/gallery/alpha-schedule.png)
+
+<details>
+<summary>Explore the original browser concept</summary>
+
 
 The gallery below shows **browser mock-ups with fictional data and AI-generated scenery**. The installed alpha has its own controls and starts without sample players. [Open the browser study locally](concept/index.html) and follow the [concept walkthrough](docs/wiki/Concept.md) to compare the two layouts without a game client.
 
@@ -47,6 +57,8 @@ The gallery below shows **browser mock-ups with fictional data and AI-generated 
 | Save a draft, reload and return to that team. | Check who was contacted before taking another step. |
 
 Friday example in the study — [39 planned, 37 present](docs/gallery/recall.png) → review a guest → [40 planned, still 37 present](docs/gallery/full.png). Assigning a seat closes the need. Only a separate check-in changes attendance.
+
+</details>
 
 ## Project guide
 

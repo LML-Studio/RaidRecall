@@ -19,7 +19,7 @@ Run [the checks](../CONTRIBUTING.md#run-the-checks) from the repository root. Th
 ### First client trial
 
 1. Use [the installation steps](wiki/Planner.md#install-update-or-roll-back). Locate the listing, icon, slash command and optional binding. Toggle twice. Confirm no minimap launcher appears.
-2. On a future date, create a single vacancy and edit the draft. Detach it. Move the mini window. Hide the planner. Review the draft, then cancel without pressing Enter in chat. Check that no message or invitation was sent.
+2. On a future date, create a single vacancy and edit the draft. Detach it. Check that the planner hides. Move the mini window. Review the draft, then cancel without pressing Enter in chat. Check that no message or invitation was sent.
 3. Reload, reopen and check the exact team, date, seat, text and panel placement. Repeat through a normal logout and reconnect. Confirm an unrelated team is unchanged. On weekly rollover, verify that the old search is never sent or copied into the new week.
 
 ### Additional native checks

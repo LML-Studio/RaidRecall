@@ -356,7 +356,14 @@ function R.RefreshDock()
     R.Text(p,needLabel(t,i),14,32,380,25,16,C.light)
     messageText(p,R.Clean(d.text,240),14,58,380,64,14)
     R.Text(p,d.at and L("Last prepared").."  "..stamp(d.at).."  ·  "..d.where or "Ready for review",14,125,380,25,14,C.muted)
-    R.Button(p,"Planner",14,157,100,38,function() R.Show() end)
+    R.Button(p,"Planner",14,157,100,38,function()
+        if not isLive(t,i,week,d) then R.RefreshDock() return end
+        dock:Hide()
+        R.SetWeek(week)
+        R.seat=i
+        R.Go("recruit",t.id,i)
+        R.Show()
+    end)
     R.Button(p,"Review announcement",120,157,274,38,function() preview(t,i,week,d) end,"gold",
         "Choose a live channel. Nothing is sent automatically.")
 end
@@ -378,7 +385,9 @@ function R.ToggleDock()
             end)
         end
         t.draft[i]=draft(t,i)
+        R.GetWeek(R.db.week).resume=t.id
         pin = {team=t,index=i,week=R.db.week,draft=t.draft[i]}
+        if R.main then R.main:Hide() end
         dock:Show()
         R.RefreshDock()
     end
@@ -412,7 +421,12 @@ local function absentFromGroup(name)
     local key = R.Key(name)
     local function different(token)
         local unit = read(GetUnitName,token,true)
-        return type(unit)=="string" and unit~="" and R.Key(unit)~=key
+        if not validName(unit) or unit==UNKNOWNOBJECT or unit==UNKNOWN then return false end
+        local observed=R.Key(unit)
+        if observed==key or observed:match("^([^-]+)")==key or key:match("^([^-]+)")==observed then return false end
+        -- A partial name must not make a member look absent while the group loads.
+        if key:sub(1,#observed+1)==observed.." " or observed:sub(1,#key+1)==key.." " then return false end
+        return true
     end
     if not different("player") then return false end
     for j=1,raid and n or n-1 do
@@ -733,13 +747,15 @@ function R.views.recruit(p,t)
         R.Button(rail,">",182,326,68,36,function() R.seat=open[(page%pages)*6+1] R.Render() end)
     end
     R.Button(rail,"Edit roster",10,370,240,40,function() R.Go("roster",t.id) end)
-    contactRows(p,t,i)
     if not i then
+        R.Button(p,"Roster",279,181,280,44,function() R.Go("roster",t.id) end,"gold")
         R.Text(p,"All seats filled",279,34,745,50,22,C.green)
         R.Text(p,"The search is closed. Review attendance on the roster.",279,96,745,52,16,C.muted)
         return
     end
+    contactRows(p,t,i)
     local d,week,slot = draft(t,i), R.db.week,t.seats[i]
+    if t.draft[i]==d then R.GetWeek(week).resume=t.id end
     R.Text(p,L("Announcement").."  ·  "..needLabel(t,i),279,2,493,42,18,C.gold)
     R.Button(p,pin and pin.draft==d and "Close mini window" or "Detach",839,3,193,38,R.ToggleDock,nil,
         "Keep this search in a movable window while the planner is closed.")
@@ -747,6 +763,7 @@ function R.views.recruit(p,t)
         if t.seats[i]~=slot or d.key~=draftKey(t,i) then return end
         d.text=value
         t.draft[i]=d
+        R.GetWeek(week).resume=t.id
         if pin and pin.draft==d then R.RefreshDock() end
     end
     local input=R.Input(p,d.text,279,52,753,74,"Your public announcement",edit,true)
@@ -757,6 +774,7 @@ function R.views.recruit(p,t)
     R.Button(p,"Review announcement",765,145,267,50,function()
         if t.seats[i]~=slot or d.key~=draftKey(t,i) then return R.Toast("Search closed or outdated.") end
         t.draft[i]=d
+        R.GetWeek(week).resume=t.id
         preview(t,i,week,d)
     end,"gold")
 end

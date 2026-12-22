@@ -87,6 +87,16 @@ function R.GetWeek(key)
     end
     return w
 end
+local function typed(s,fields,kind)
+    for field in fields:gmatch("%S+") do
+        if s[field]~=nil and type(s[field])~=kind then return false end
+    end
+    return true
+end
+local function validRow(s)
+    return type(s)=="table" and typed(s,"name role class spec text key where date team kind state status","string")
+        and typed(s,"at invite id seat","number")
+end
 -- Refuse an unknown shape without replacing personal planning history.
 function R.Readable(db)
     if db==nil then return true end
@@ -101,8 +111,23 @@ function R.Readable(db)
             if type(t)~="table" or type(t.date)~="string" or type(t.time)~="string" then return false end
             for _,k in ipairs({"seats","bench","draft","contacts"}) do
                 if type(t[k])~="table" then return false end
-                for _,s in pairs(t[k]) do if type(s)~="table" then return false end end
+                for _,s in pairs(t[k]) do
+                    if not validRow(s) or k=="draft" and (not s.text or s.at and not s.where)
+                        or k=="bench" and not s.name then return false end
+                end
             end
+        end
+    end
+    for _,guest in pairs(db.guests or {}) do
+        if not validRow(guest) or not guest.name or type(guest.visits)~="table" then return false end
+        for _,v in pairs(guest.visits) do
+            if not validRow(v) or not v.date or not v.team then return false end
+        end
+    end
+    for _,history in pairs(db.history or {}) do
+        if type(history)~="table" then return false end
+        for _,v in pairs(history) do
+            if not validRow(v) or not v.date or not v.name or not v.status then return false end
         end
     end
     for _,v in pairs(db.windows or {}) do
@@ -157,6 +182,14 @@ function R.Label(s)
     end
     return R.L("Open seat")
 end
+function R.UpdateAssignments(t)
+    for _,row in pairs(t.contacts or {}) do
+        if row.state=="Assigned" then
+            local kind,index=R.Find(t,row.name)
+            if kind=="seat" then row.seat=index else row.state="Unverified" end
+        end
+    end
+end
 function R.Assign(t,i,person)
     if type(i)~="number" or i%1~=0 or i<1 or i>t.cap then return false,"Invalid seat" end
     local old = t.seats[i]
@@ -174,5 +207,6 @@ function R.Assign(t,i,person)
         s = {role=old.role,class=old.class,spec=old.spec}
     end
     t.seats[i],t.draft[i]=s,nil
+    if old and old.name then R.UpdateAssignments(t) end
     return true
 end

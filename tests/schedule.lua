@@ -205,6 +205,19 @@ assert(fresh.seats[1].name=="Mira Blue-Realm" and not fresh.seats[6].name and fr
 assert(not R.Find(fresh,"Player 4") and not R.Find(fresh,"Player 5") and not R.Find(fresh,"Player 8"))
 click("Place available")
 assert(not accept and R.Count(fresh)==18 and #fresh.bench==5)
+assert(loadfile("RaidRecall/Roster.lua"))("RaidRecall",R)
+local unavailable=fresh.seats[1]
+R.Assign(fresh,1,nil)
+R.roster.Record(fresh,unavailable,"Absent")
+R.Render()
+click("Place available")
+if accept then confirm() end
+assert(not R.Find(fresh,unavailable.name),"An old RSVP cannot override an absence")
+R.roster.Record(fresh,unavailable,"Unknown")
+R.Render()
+click("Place available")
+confirm()
+assert(R.Find(fresh,unavailable.name)=="seat")
 R.SetWeek(R.Week(3))
 local batch=team(5)
 batch.rsvp.replies["player 2"]={status="Available",at=R.Now()}

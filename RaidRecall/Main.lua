@@ -29,7 +29,7 @@ local function needs(t)
                 if not targets[text] then detail[#detail+1]=text end
                 targets[text]=(targets[text] or 0)+1
             end
-            if not draft and t.draft[i] then draft=i end
+            if t.draft[i] and (not draft or i==t.recruitSeat) then draft=i end
         end
     end
     for j,text in ipairs(detail) do
@@ -62,7 +62,7 @@ local function standards(p)
             R.Text(b,n.."/"..t.cap,38,0,72,44,20,C.light)
             if open==0 then R.Art(b,"Seal",151,2,23,23) end
             R.Text(b,detail,109,1,199,22,15,open==0 and C.green or C.gold,"RIGHT")
-            R.Text(b,dateLabel(t).."    "..here.." "..L("present"),90,23,218,20,13,C.muted,"RIGHT")
+            R.Text(b,dateLabel(t).."    "..here.." "..L("present"),77,23,231,20,15,C.muted,"RIGHT")
             R.Text(b,">",309,0,17,43,15,C.muted,"RIGHT")
         end
         local target=focus or group
@@ -118,11 +118,16 @@ function R.views.week(p)
         local n,_,vacant,_,draft=needs(t)
         plans,open=plans+n,open+vacant
         if not firstNeed and vacant>0 then firstNeed=t.id end
-        if draft and not resume then resume,slot=t.id,draft end
+        if draft and (not resume or t.id==R.db.weeks[R.db.week].resume) then resume,slot=t.id,draft end
     end
     if R.db.settings.ledger then ledger(p) else standards(p) end
     local cta=resume and "Resume recruitment" or plans==0 and "Build roster" or open==0 and "Review bench" or "Review open seats"
-    R.Text(p,plans==0 and "Choose a team to paste names or prepare next week." or plans.." "..L("planned").."   /   "..openingCount(open),0,387,523,41,16,C.muted)
+    local line=plans==0 and "Choose a team to paste names or prepare next week." or plans.." "..L("planned").."   /   "..openingCount(open)
+    if resume then
+        local t=teams()[resume]
+        line=R.Title(t).."   /   #"..slot.."   /   "..R.Label(t.seats[slot])
+    end
+    R.Text(p,line,0,387,537,41,16,resume and C.gold or C.muted)
     R.Button(p,"Upcoming",552,387,195,41,function() R.Go("schedule") end)
     R.Button(p,cta,758,387,282,41,function()
         enterTeam(resume or firstNeed or R.db.team,resume and "recruit" or plans==0 and "roster" or open==0 and "bench" or "recruit",slot)
@@ -182,7 +187,7 @@ local function header(p,t)
             local short=({"Barrow","Hyjal","Onyxia"})[team.raid]
             R.Button(p,short.." "..team.letter.."   "..R.Count(team).."/"..team.cap,(i-1)*149,94,144,36,function()
                 R.Go(db.page,id)
-            end,id==db.team and "gold" or nil,R.Title(team).."   "..dateLabel(team))
+            end,id==db.team and "selected" or nil,R.Title(team).."   "..dateLabel(team))
         end
     end
 end
@@ -194,7 +199,7 @@ local function transition(f,t)
     previous,remaining=t,open
     if not sealed then return end
     R.Sound("seal")
-    if R.db.settings.still then R.Toast(R.Title(t).."   /   "..L("Full")) return end
+    local still=R.db.settings.still
     if not f.seal then
         local badge=CreateFrame("Frame",nil,f)
         badge:SetPoint("TOPLEFT",f,"TOPLEFT",571,-6)
@@ -207,16 +212,18 @@ local function transition(f,t)
     local badge=f.seal
     badge.text:SetText(R.Title(t).."   /   "..L("Full"))
     badge.age=0
-    badge:SetAlpha(0)
+    badge:SetAlpha(still and 1 or 0)
+    if still then badge.mark:SetSize(42,42) badge.flash:SetAlpha(.3) end
     badge:Show()
     badge:SetScript("OnUpdate",function(self,dt)
         self.age=self.age+dt
         local age=self.age
-        if age>=2.1 or R.db.settings.still then
+        if age>=2.1 or not still and R.db.settings.still then
             self:SetScript("OnUpdate",nil)
             self:Hide()
             return
         end
+        if still then return end
         local u=math.min(1,age/.23)
         self:SetAlpha(math.min(1,age*11,(2.1-age)*3))
         self.mark:SetSize(28+14*u+7*math.sin(u*math.pi),28+14*u+7*math.sin(u*math.pi))
@@ -247,7 +254,7 @@ function R.Render()
     R.Clear(f.content)
     f.shell:SetAlpha(R.db.settings.opaque and 1 or .96)
     local t=R.Team()
-    if f.seal and (previous~=t or R.Count(t)<t.cap or R.db.settings.still) then
+    if f.seal and (previous~=t or R.Count(t)<t.cap) then
         f.seal:SetScript("OnUpdate",nil)
         f.seal:Hide()
     end

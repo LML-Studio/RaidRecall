@@ -58,6 +58,7 @@ local function endHover(b)
     b.spark:Hide()
     for _,mote in ipairs(b.motes or {}) do mote:Hide() end
     b.under:Hide()
+    b.pressed:Hide()
     if b.hero then b.hero:SetAlpha(1) end
     if b.ownsTip and GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
     b.ownsTip=nil
@@ -208,6 +209,11 @@ local function makeButton(p)
     b.edge:SetColorTexture(1,.79,.4,1)
     b.spark=art(b,"OVERLAY","Spark")
     tint(b.spark,C.gold)
+    b.pressed=art(b,"BORDER","Tab")
+    b.pressed:SetAllPoints()
+    tint(b.pressed,"192334",.55)
+    b:SetScript("OnMouseDown",function(self) self.pressed:Show() end)
+    b:SetScript("OnMouseUp",function(self) self.pressed:Hide() end)
     b.label=label(b)
     b.label:SetJustifyH("CENTER")
     b:SetScript("OnEnter",enter)
@@ -216,14 +222,14 @@ local function makeButton(p)
     endHover(b)
     return b
 end
-local tones={gold="ffd384",active="356477",quiet="102535",danger="732f38"}
+local tones={gold="ffd384",active="356477",selected="8fe9d7",quiet="102535",danger="732f38"}
 function R.Button(p,text,x,y,w,h,fn,style,tip)
     local b=take(p,"button",makeButton)
     position(b,p,x,y,w,h)
     b.light=nil
     position(b.label,b,3,0,w-6,h)
     position(b.edge,b,3,h-2,w-6,2)
-    local primary=style=="gold"
+    local primary=style=="gold" or style=="selected"
     local s=R.L(text)
     b:Enable()
     b:RegisterForClicks("LeftButtonUp")

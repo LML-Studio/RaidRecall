@@ -167,6 +167,19 @@ confirm()
 assert(t.seats[40].name == "Amber Hill" and not t.seats[40].here)
 
 R.Go("roster",5)
+local backup=h.seats[3]
+local priorDraft={text="A private draft",at=123,where="Guild"}
+h.seats[3],h.draft[3]={},priorDraft
+R.Render()
+local moving=find("Caller 2",1)
+hover=find("+  Open seat")
+moving:OnDragStart()
+moving:OnDragStop()
+assert(not h.draft[3])
+click("Undo move")
+assert(h.draft[3]==priorDraft and h.seats[2].name=="Caller 2")
+h.seats[3],h.draft[3]=backup,nil
+R.Render()
 local source=find("Caller 2",1)
 hover=find("Caller 3")
 source:OnDragStart()
@@ -186,6 +199,13 @@ confirm()
 assert(h.seats[1].name == "Caller 24" and #h.bench == 5)
 click("Undo move")
 assert(h.bench[4].name == "Caller 24")
+h.seats[1],h.draft[1]={},priorDraft
+R.Render()
+click("Review")
+confirm()
+assert(not h.draft[1])
+click("Undo move")
+assert(h.draft[1]==priorDraft and #h.bench==5)
 R.Go("roster", 3)
 click("Paste list")
 modal.inputs["Full Name, Healer, Shaman, Restoration"].text = text

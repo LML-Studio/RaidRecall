@@ -267,6 +267,11 @@ end
 local function place(t, member, preview)
     local slot, dest = person(member), preview or t
     if not slot or R.Find(dest,slot.name) or R.Conflict(t,slot.name) then return false, "Check this player's other assignments." end
+    for _,record in ipairs(R.db.history[R.Key(slot.name)] or {}) do
+        if record.id==t.id and record.date==t.date and record.status=="Absent" then
+            return false,"Recorded absent. Review History before placing."
+        end
+    end
     slot.reserve = nil
     slot.preferredSeat = nil
     if member.reserve then
@@ -316,7 +321,7 @@ local function placeAll(t, data)
     end
     local players, bench, held=preview()
     if #players==0 then
-        R.Toast(held>0 and "Check other teams and open roles." or "Available players are already assigned.")
+        R.Toast(held>0 and "Check absences, other teams and open roles." or "Available players are already assigned.")
         return
     end
     local message=R.Title(t).."   /   "..t.date.."\n"..(#players-bench).." "..R.L("regulars").."   /   "

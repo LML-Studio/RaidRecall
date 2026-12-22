@@ -170,6 +170,14 @@ click(name)
 click("Live invite")
 confirm()
 assert(attempts==0)
+UNKNOWNOBJECT="Unknown"
+local readName=GetUnitName
+GetUnitName=function(token) return token=="player" and "Leader Example" or UNKNOWNOBJECT end
+click(name)
+click("Live invite")
+confirm()
+assert(attempts==0,"temporary names must block invitations")
+GetUnitName=readName
 member=false
 click(name)
 click("Live invite")
@@ -185,6 +193,7 @@ assert(t.contacts[R.Key(name)].state=="Assigned")
 R.Assign(t,40,nil)
 R.Changed()
 assert(t.seats[40].role=="Healer" and not t.draft[40])
+assert(t.contacts[R.Key(name)].state~="Assigned" and R.LastContact(name))
 assert(not window.body.buttons["Review announcement"])
 now=now+30
 click("Review announcement")

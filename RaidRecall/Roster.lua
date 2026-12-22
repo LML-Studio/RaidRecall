@@ -262,15 +262,17 @@ local function exchange(ref, index, expected)
     else
         t.seats[ref.index], t.draft[ref.index] = expected, nil
     end
+    local draft=t.draft[index]
     t.seats[index], t.draft[index] = s, nil
+    R.UpdateAssignments(t)
     moving = nil
-    undo = { ref = ref, index = index, expected = expected, count = #t.bench }
+    undo = { ref = ref, index = index, expected = expected, count = #t.bench, draft=draft, date=t.date, time=t.time }
     R.Changed()
     R.Toast(s.name .. "  ·  " .. R.L("Seat") .. " " .. index)
 end
 local function revert(t)
     local change = undo
-    if not change or change.ref.team ~= t then return stale() end
+    if not change or change.ref.team ~= t or change.date~=t.date or change.time~=t.time then return stale() end
     local ref, index, former = change.ref, change.index, change.expected
     if not isCurrent(t) or member(t, "seat", index) ~= ref.value or change.count ~= #t.bench
         or ((ref.kind == "seat" or filled(former)) and member(t, ref.kind, ref.index) ~= former)
@@ -278,7 +280,8 @@ local function revert(t)
     if ref.kind == "seat" then t.seats[ref.index] = ref.value
     elseif filled(former) then t.bench[ref.index] = ref.value
     else table.insert(t.bench, ref.index, ref.value) end
-    t.seats[index] = former
+    t.seats[index], t.draft[index] = former, change.draft
+    R.UpdateAssignments(t)
     finish("Move undone")
 end
 local function moveTo(t, index)

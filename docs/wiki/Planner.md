@@ -27,12 +27,12 @@ Use English roles **Tank**, **Healer**, **DPS**, **Ranged DPS** or **Melee DPS**
 
 **Read group** offers a separate preview of characters the game can identify in your current group outside combat. Check missing names and roles. A preview cannot infer specializations or confirm attendance.
 
-Drag a name onto another seat, or open the player and choose **Move / swap**. Use **Undo move** while the latest exchange is still eligible. A move can clear drafts attached to the affected seats. Save any text you want to reuse first. Rearranging the plan leaves the live group unchanged.
+Drag a name onto another seat, or open the player and choose **Move / swap**. Use **Undo move** while the latest exchange is still eligible. A move closes the affected search. Undo restores its draft if the date, seats and players have stayed unchanged. Rearranging the plan leaves the live group unchanged.
 
 ## Fill an open seat
 
 1. Choose a current or future date. In **Roster**, click an empty seat. Leave the name blank. Pick a role and optionally type the class and specialization. Choose **Save & recruit**.
-2. Under **Recruitment**, verify team, date and seat. Edit the public announcement. A draft belongs to one opening. **Detach** pins that search in a smaller window. Close the large window with **x** and use **Planner** to reopen it. The pinned search stays with its original team even if you select another group.
+2. Under **Recruitment**, verify team, date and seat. Edit the public announcement. A draft belongs to one opening. **Detach** pins that search in a smaller window. The large window hides. **Planner** restores the pinned week, team and seat. You can also reopen the main window independently with `/raidrecall`. When several drafts exist, the week view identifies the search it will resume.
 3. **Review announcement** shows the draft and previous preparation. Choose one joined channel where recruitment is permitted, then **Open in chat**. Recheck the destination after changing zones. If channel or chat access is uncertain, use **Copy text** and select the recipient manually. Keep the message to one line and 240 bytes or fewer. Avoid commands, links and formatting.
 4. Press **Enter in game chat** only when ready to post. A preparation time tells you when you opened or copied a draft. Check actual chat before repeating it. A zone change, reload or reconnect never posts an announcement.
 
