@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline' file:; script-src 'self' file:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>Raid Recall • Week planner study</title>
+<link rel="icon" href="horn.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="stage">
+  <header class="lab" aria-label="Prototype controls">
+    <span>Concept 01 &nbsp; · &nbsp; Sample data only</span>
+    <div><button data-act="direction" data-id="standards">A &nbsp; Standards</button><button data-act="direction" data-id="ledger">B &nbsp; Ledger</button></div>
+    <button data-act="reset" data-id="">Reset demo</button>
+  </header>
+  <main id="app" aria-label="Raid Recall"></main>
+  <aside id="status" role="status" aria-live="polite"></aside>
+  <dialog id="modal" aria-labelledby="question"></dialog>
+</div>
+<script src="planner.js"></script>
+</body>
+</html>
