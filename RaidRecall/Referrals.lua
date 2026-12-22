@@ -110,7 +110,11 @@ end
 local function capture()
     local guild=scope()
     if not guild then group,prepared=nil,{} return end
-    if not inDungeon() or #openPosts()==0 then return end
+    if not inDungeon() then return end
+    -- Leave an uncompleted party behind on replacement. A simple exit can
+    -- still recover the last group for a deliberate manual review.
+    if group and not group.complete then group=nil end
+    if #openPosts()==0 then return end
     local roster=G.Roster()
     if not roster then return end
     local players={}

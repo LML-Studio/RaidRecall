@@ -44,8 +44,30 @@ function R.AllowAction()
     if R.Page(R.db.page,R.db.team)~=R.db.page then R.AccessChanged() return false end
     return true
 end
+local deferred
+function R.AfterDialog()
+    versionPanel=nil
+    if deferred then
+        deferred=nil
+        if R.db.page=="community" then R.Render() end
+    end
+end
+-- A burst of private replies only repaints the visible census, once per batch.
+function R.VersionChanged()
+    local panel=versionPanel
+    if not panel or panel.pending or not R.HasModal() then return end
+    local function flush()
+        panel.pending=nil
+        if panel==versionPanel and panel.token==R.ModalToken() and panel.panel:IsVisible() then panel.refresh() end
+    end
+    if C_Timer and C_Timer.After then
+        panel.pending=true
+        C_Timer.After(.35,flush)
+    else flush() end
+end
 function R.NetworkChanged()
     if R.HasModal() then
+        deferred=true
         if versionPanel and versionPanel.token==R.ModalToken() and versionPanel.panel:IsVisible() then versionPanel.refresh() end
         return
     end
@@ -114,13 +136,16 @@ local function vacancy(s)
 end
 local function signup(t,post,initial)
     local former=mine(t,post)
-    local role=initial and initial.role or former and former.role or "DPS"
+    local source=initial or former or {}
+    local role=source.role and source.role~="" and source.role or "DPS"
     local pref=former and former.preference~="Withdraw" and former.preference or "Either"
-    local class=initial and initial.class or former and former.class or ""
-    local spec=initial and initial.spec or former and former.spec or ""
+    local class,spec=source.class or "",source.spec or ""
     local function submit(choice)
         if t~=R.Team() or board(t)~=post then return R.Toast("Review the current posting.") end
         if G.dev then
+            if former and (former.status=="Bench" or former.status=="Core") and choice~="Withdraw" then
+                return R.Toast("Withdraw before changing an accepted signup.")
+            end
             t.response={name="River Bell",role=role,class=class~="" and class or nil,spec=spec~="" and spec or nil,
                 preference=choice,status=choice=="Withdraw" and "Withdrawn" or "Received"}
             done(true)
@@ -143,11 +168,16 @@ local function signup(t,post,initial)
             R.Text(p,G.dev and "No messages leave this preview." or "Only your character and signup go to the raid leader.",0,252,647,29,15,C.muted)
             if former and former.preference~="Withdraw" then
                 R.Button(p,"Withdraw",0,309,171,40,function()
-                    R.Confirm("Cancel signup?",post.title.."   /   "..post.date.."   "..post.time,"Confirm withdrawal",function() submit("Withdraw") end)
+                    R.Confirm("Cancel signup?",post.title.."   /   "..post.date.."   "..post.time.."\n"..L("The leader reviews your seat after withdrawal."),
+                        "Confirm withdrawal",function() submit("Withdraw") end,show)
                 end,"danger")
             end
             R.Button(p,"Cancel",185,309,163,40,R.CloseModal)
-            R.Button(p,"Send signup",365,309,284,40,function() submit(pref) end,"gold")
+            if former and (former.status=="Core" or former.status=="Bench") then
+                R.Text(p,"Withdraw before changing an accepted signup.",359,301,291,51,15,C.gold,"RIGHT"):SetWordWrap(true)
+            else
+                R.Button(p,"Send signup",365,309,284,40,function() submit(pref) end,"gold")
+            end
         end)
     end
     show()
@@ -224,13 +254,15 @@ local function applications(t,post)
                     show(page)
                 end
                 if e.status~="Received" then
-                    R.Text(row,e.status,394,9,390,42,17,e.status=="Withdrawn" and C.red or C.green,"RIGHT")
+                    local status=e.status
+                    if status=="Withdrawn" and R.Find(t,e.name) then status="Withdrawn · Review roster" end
+                    R.Text(row,status,394,9,390,42,17,e.status=="Withdrawn" and C.red or C.green,"RIGHT")
                 else
                     for j,choice in ipairs({"Core","Bench","Declined"}) do
                         if j==3 or e.preference==choice or e.preference=="Either" then
                             R.Button(row,j==3 and "Decline" or choice,393+(j-1)*135,10,129,40,function()
                                 R.Confirm("Review signup",e.name.."   /   "..vacancy(e).."\n"..post.title.."   ·   "..post.date.."   "..post.time,
-                                    j==3 and "Decline" or choice,function() choose(choice) end)
+                                    j==3 and "Decline" or choice,function() choose(choice) end,function() show(page) end)
                             end,j==3 and "danger" or j==1 and "gold" or "active")
                         end
                     end
@@ -260,59 +292,93 @@ local function reminder(t)
 end
 local function versions(t)
     if not G.Can(t.id) then return end
-    local raid=false
+    local raid,page,filter=false,1,""
     local function check()
         local ok,reason=G.CheckVersions(raid)
         if not ok then R.Toast(reason or "No active guild roster.") end
     end
-    local function show(page)
-        if not G.Can(t.id) or t~=R.Team() then return R.CloseModal() end
-        local rows={}
-        if raid then
-            local ok,active=pcall(IsInRaid)
-            local list=ok and R.Safe(active) and active==true and R.roster.Snapshot() or ""
-            for line in (list or ""):gmatch("[^\n]+") do
-                local name=line:match("^([^,]+)")
-                if name then rows[#rows+1]=name end
+    R.Modal(L("Check versions").."    ·    "..L("One check per 10 minutes."),870,490,function(p)
+        local body=R.Panel(p,0,50,870,365,"091c2c",.94)
+        local function draw()
+            if not G.Can(t.id) or t~=R.Team() then return R.CloseModal() end
+            R.Clear(body)
+            local history=G.VersionHistory(raid)
+            local rows,seen,online={}, {},{}
+            local function add(name,live)
+                local k=R.Key(name)
+                if not seen[k] and k:find(filter,1,true) then
+                    rows[#rows+1]=name
+                    seen[k],online[k]=true,live
+                end
             end
-        else
-            for _,entry in pairs(G.Roster()) do if entry.online then rows[#rows+1]=entry.name end end
+            if raid then
+                local ok,active=pcall(IsInRaid)
+                local list=ok and R.Safe(active) and active==true and R.roster.Snapshot() or ""
+                for line in (list or ""):gmatch("[^\n]+") do
+                    local name=line:match("^([^,]+)")
+                    if name then add(name,true) end
+                end
+                for _,entry in pairs(history) do if entry.version then add(entry.name,false) end end
+            else
+                for _,entry in pairs(G.Roster()) do add(entry.name,entry.online) end
+            end
+            table.sort(rows,function(a,b)
+                if online[R.Key(a)]~=online[R.Key(b)] then return online[R.Key(a)] end
+                return a<b
+            end)
+            local n=math.max(1,math.ceil(#rows/8))
+            page=math.max(1,math.min(page,n))
+            for i,label in ipairs({"Player",raid and "Live raid" or "Guild","Last version","Last verified","Latest check"}) do
+                R.Text(body,label,({12,241,363,513,695})[i],2,({217,113,144,176,161})[i],32,14,C.gold)
+            end
+            local yes,active=0,0
+            local replies=G.Versions(raid)
+            for index,name in ipairs(rows) do
+                local k=R.Key(name)
+                local row,live=history[k] or {},online[k]
+                if live then
+                    active=active+1
+                    if replies[k] and row.status=="Verified" then yes=yes+1 end
+                end
+                if index>(page-1)*8 and index<=page*8 then
+                    local y=36+(index-1)%8*35
+                    local stamp=row.at and date("%Y-%m-%d %H:%M",row.at) or "—"
+                    local status=row.status or "—"
+                    if not live and status=="Checking" then status="—" end
+                    local state=raid and (live and "Live raid" or "History") or (live and "Online" or "Offline")
+                    R.Text(body,R.Raw(name),12,y,218,33,16,C.light)
+                    R.Text(body,state,241,y,112,33,15,live and C.green or C.muted)
+                    R.Text(body,R.Raw(row.version or "—"),363,y,144,33,15,C.blue)
+                    R.Text(body,stamp,513,y,178,33,15,C.muted)
+                    R.Text(body,status,695,y,161,33,15,status=="Verified" and C.green or status=="—" and C.muted or C.gold)
+                end
+            end
+            pages(body,9,326,203,n,page,function(i) page=i draw() end)
+            R.Text(body,yes.." / "..active.."    "..L("Reply"),227,326,205,33,14,C.muted,"CENTER")
+            R.Button(body,"Refresh",453,321,155,37,check)
+            R.Button(body,"Guild reminder",616,321,244,37,function() reminder(t) end,"gold")
         end
-        table.sort(rows)
-        R.Modal("Check versions",721,437,function(p)
-            local function selectGroup(inside)
-                versionPanel=nil
-                raid=inside
-                check()
-                show(1)
+        local function tabs()
+            local tab=R.Panel(p,0,0,487,40,"091c2c",.5)
+            local function choose(value)
+                if value==raid then return end
+                raid,page=value,1
+                draw()
             end
-            R.Button(p,"Online guild",0,0,210,38,function() selectGroup(false) end,not raid and "selected" or nil)
-            R.Button(p,"Live group",218,0,209,38,function() selectGroup(true) end,raid and "selected" or nil)
-            local total=R.Text(p,"",441,0,263,37,16,C.gold,"RIGHT")
-            local labels={}
-            for i=(page-1)*8+1,math.min(page*8,#rows) do
-                local y=52+(i-1)%8*34
-                R.Text(p,R.Raw(rows[i]),12,y,438,31,16,C.light)
-                labels[R.Key(rows[i])]=R.Text(p,"",457,y,248,31,16,C.green,"RIGHT")
+            local function row()
+                R.Clear(tab)
+                R.Button(tab,"Guild",0,0,237,39,function() choose(false) row() end,not raid and "selected" or nil)
+                R.Button(tab,"Live raid",245,0,241,39,function() choose(true) row() end,raid and "selected" or nil)
             end
-            local function refresh()
-                local reply=G.Versions(raid)
-                local hit=0
-                for _,name in ipairs(rows) do if reply[R.Key(name)] then hit=hit+1 end end
-                total:SetText(hit.." / "..#rows.."    "..L("Reply"))
-                for key,f in pairs(labels) do f:SetText(reply[key] or L("No reply")) end
-            end
-            versionPanel={panel=p,refresh=refresh,token=R.ModalToken()}
-            refresh()
-            pages(p,0,331,205,math.ceil(#rows/8),page,show)
-            R.Text(p,"Copy or prepare one guild message. No reply does not prove the add-on is missing.",0,364,719,29,14,C.muted)
-            R.Button(p,"Refresh",230,328,151,37,function() selectGroup(raid) end)
-            R.Button(p,"Guild reminder",413,328,306,37,function() versionPanel=nil reminder(t) end,"gold")
-            R.Button(p,"Close",526,399,192,35,function() versionPanel=nil R.CloseModal() end)
-        end)
-    end
-    check()
-    show(1)
+            row()
+        end
+        tabs()
+        R.Input(p,"",511,0,359,39,"Search",function(value) filter,page=R.Key(value),1 draw() end)
+        versionPanel={panel=p,refresh=draw,token=R.ModalToken()}
+        draw()
+        R.Text(p,"Copy or prepare one guild message. No reply does not prove the add-on is missing.",0,427,658,57,15,C.muted):SetWordWrap(true)
+        R.Button(p,"Close",682,437,188,39,R.CloseModal)
+    end)
 end
 function R.BoardTools(p,t)
     if G.dev then
@@ -372,6 +438,7 @@ local function details(p,t,post,lead)
     elseif post then
         local e=mine(t,post)
         local label=e and L(e.preference).."   ·   "..L(e.status) or L("Choose your placement")
+        if e and e.status=="Withdrawn" then label=L("Withdrawn").."  ·  "..L("The leader reviews your seat after withdrawal.") end
         R.Text(panel,label,16,271,472,34,17,C.green,"CENTER")
         R.Button(panel,e and "My signup" or "Sign up",14,318,482,43,function() signup(t,post) end,"gold")
     end

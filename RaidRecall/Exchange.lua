@@ -7,7 +7,7 @@ local G = R.Guild
 local roles = {Tank=true, Healer=true, DPS=true, ["Melee DPS"]=true, ["Ranged DPS"]=true}
 local preferences = {Core=true, Bench=true, Either=true, Withdraw=true}
 local decisions = {Received=true, Core=true, Bench=true, Declined=true, Withdrawn=true}
-local scope, partial, versions, throttle, census, lastAttempt
+local scope, partial, versions, throttle, census, lastAttempt, directed
 local startRaidCheck, raidCensus
 
 local function key(week,id) return week.."/"..id end
@@ -55,6 +55,17 @@ function G.Readable(guilds)
         if type(scopeName)~="string" or type(d)~="table" then return false end
         for _,field in ipairs({"policies","board","mine","inbox"}) do
             if type(d[field])~="table" then return false end
+        end
+        for id,rule in pairs(d.policies) do
+            if type(id)~="number" or id<1 or id>7 or id%1~=0 or type(rule)~="table"
+                or type(rule.rev)~="number" or type(rule.master)~="string"
+                or type(rule.ranks)~="table" or type(rule.names)~="table" then return false end
+            for rank,title in pairs(rule.ranks) do
+                if type(rank)~="number" or rank<1 or rank>9 or type(title)~="string" then return false end
+            end
+            for name,value in pairs(rule.names) do
+                if type(name)~="string" or value~=true then return false end
+            end
         end
         for k,p in pairs(d.board) do
             if type(p)~="table" or type(p.week)~="string" or not p.week:match("^%d%d%d%d%-%d%d%-%d%d$")
@@ -251,7 +262,10 @@ function G.Inbox(week,id)
     return result
 end
 function G.Mine(p)
-    if p and G.Board(p.week,p.id)==p then return G.Data().mine[key(p.week,p.id)] end
+    if p and G.Board(p.week,p.id)==p then
+        local e=G.Data().mine[key(p.week,p.id)]
+        if e and e.name==G.Me() and e.publisher==p.leader and e.round==p.round then return e end
+    end
 end
 local function submit(p,e)
     return G.Send("J",{p.week,tostring(p.id),tostring(p.round),tostring(e.rev),e.role,e.class or "",e.spec or "",
@@ -264,8 +278,16 @@ function G.Signup(p,role,class,spec,pref)
     if not current(p) or p.leader==G.Me() then return false,"Review the current posting." end
     role,class,spec=role or "",class or "",spec or ""
     if not validChoice(role,class,spec,pref) then return false,"Check your role, class and specialization." end
+    if pref=="Withdraw" then role,class,spec="","","" end
     local old=G.Mine(p)
-    local e={name=G.Me(),role=role,class=optional(class),spec=optional(spec),preference=pref,
+    if old and old.preference==pref and old.role==role and old.class==optional(class) and old.spec==optional(spec) then
+        if old.status=="Queued" or old.status=="Received" then submit(p,old) end
+        return true
+    end
+    if old and (old.status=="Core" or old.status=="Bench") and pref~="Withdraw" then
+        return false,"Withdraw before changing an accepted signup."
+    end
+    local e={name=G.Me(),publisher=p.leader,round=p.round,role=role,class=optional(class),spec=optional(spec),preference=pref,
         status="Queued",rev=revision(old and old.rev)}
     if G.Roster()[R.Key(p.leader)].online and not submit(p,e) then
         return false,"Could not queue your signup. Try again."
@@ -291,6 +313,12 @@ local function receiveSignup(p,f,sender,rev)
         local count=0
         for _ in pairs(list) do count=count+1 end
         if count>=160 then return end
+    end
+    local unchanged=old and old.role==f[5] and old.class==optional(f[6]) and old.spec==optional(f[7]) and old.preference==f[8]
+    if old and (old.status=="Core" or old.status=="Bench") and f[8]~="Withdraw" and unchanged then
+        old.rev=rev
+        acknowledge(p,old)
+        return
     end
     local e={name=sender,role=f[5],class=optional(f[6]),spec=optional(f[7]),preference=f[8],
         status=f[8]=="Withdraw" and "Withdrawn" or "Received",rev=rev}
@@ -357,8 +385,52 @@ local function allow(k,seconds)
     for name,untilTime in pairs(throttle) do if untilTime<=now then throttle[name]=nil end end
     return true
 end
+local function versionCooldown(data,field)
+    local previous=data and data[field]
+    return type(previous)=="number" and previous<=R.Now() and R.Now()-previous<600
+end
+local function read(fn,...)
+    if type(fn)~="function" then return end
+    local ok,value=pcall(fn,...)
+    if ok and R.Safe(value) then return value end
+end
+
+-- Authorize the exact data again at delivery time. A queued packet can
+-- outlive a role, a posting, a sign-up or even its recipient.
+function G.CurrentMessage(kind,f,target)
+    if kind=="W" then
+        for i=1,7 do if target and G.Can(i,target) then return true end end
+        return false
+    end
+    if kind=="V" then
+        if census~=f[1] or (target and (not directed or directed[R.Key(target)]~=target)) then return false end
+        if target and (R.db.settings.manualVersions or read(InCombatLockdown)~=false) then return false end
+        for i=1,7 do if G.Can(i) then return true end end
+        return false
+    end
+    if kind~="B" and kind~="A" and kind~="J" then return true end
+    local id=tonumber(f[2])
+    if not id or not weekOK(f[1]) then return false end
+    local d=G.Data()
+    local k=key(f[1],id)
+    if kind=="B" then
+        local p=d and d.board[k]
+        return p and p.leader==G.Me() and p.rev==tonumber(f[3]) and G.Can(id)
+            and (not p.withdrawn)==(#f>3)
+    end
+    local p=G.Board(f[1],id)
+    if not p or p.round~=tonumber(f[3]) then return false end
+    if kind=="J" then
+        local e=G.Mine(p)
+        return e and p.leader==target and e.rev==tonumber(f[4]) and e.preference==f[8]
+            and e.role==f[5] and (e.class or "")==f[6] and (e.spec or "")==f[7]
+            and (e.status=="Queued" or e.status=="Received")
+    end
+    local row=d.inbox[k] and d.inbox[k][R.Key(target)]
+    return row and row.name==target and row.rev==tonumber(f[4]) and row.status==f[5] and p.leader==G.Me()
+end
 local function retry(p,k)
-    local e=G.Data().mine[k]
+    local e=G.Mine(p)
     if e and (e.status=="Queued" or e.status=="Received") then submit(p,e) end
 end
 function G.RequestSync()
@@ -387,11 +459,6 @@ end
 local raidPrefix="RR2LMLRAID"
 local raidFrame,answerAfter,scanAfter,sequence=nil,0,0,0
 local answered={}
-local function read(fn,...)
-    if type(fn)~="function" then return end
-    local ok,value=pcall(fn,...)
-    if ok and R.Safe(value) then return value end
-end
 local function manager()
     if G.dev then return false end
     for id=1,7 do if G.Manage(id) then return true end end
@@ -421,11 +488,13 @@ local function sendRaid(text,target)
     return result==true or result==0
 end
 local function answerRaid(sender,nonce,issued,now)
-    if now<answerAfter or now-issued>=15 or issued>now+2 or (answered[sender] or 0)>now then return end
+    if now<answerAfter or now-issued>=15 or issued>now+2 or (answered[sender] or 0)>now
+        or versionCooldown(R.db,"raidReplyAt") then return end
     local members,position=raidMembers()
     if not members or members[R.Key(sender)]~=sender then return end
     for name,expires in pairs(answered) do if expires<=now then answered[name]=nil end end
-    answered[sender],answerAfter=now+18,now+2
+    answered[sender],answerAfter=now+600,now+600
+    R.db.raidReplyAt=now
     local owner=G.Me()
     -- Stagger by raid index and recheck both names at send time. Never
     -- fall back to a broadcast if the requester's whisper is unavailable.
@@ -464,7 +533,8 @@ local function receiveRaid(_,event,tag,text,channel,sender)
         local members=raidMembers()
         if not members or members[k]~=sender then return end
         versions[k]=version
-        notify()
+        if G.PresenceReply then G.PresenceReply(true,sender,version) end
+        if R.VersionChanged then R.VersionChanged() end
     end
 end
 startRaidCheck=function()
@@ -480,28 +550,45 @@ startRaidCheck=function()
 end
 local function checkRaid()
     local now=R.Now()
-    if now<scanAfter then return false,"Please wait before checking again." end
+    if now<scanAfter or versionCooldown(R.db,"raidScanAt") then return false,"One check per 10 minutes." end
     local members=raidMembers()
     if not members then return false,"Raid check unavailable. Check the raid roster outside combat." end
     sequence=(sequence+1)%1000
     local nonce=string.format("%010d-%03d",now,sequence)
     if not sendRaid("V~"..nonce) then return false,"Could not send the raid version check." end
-    scanAfter=now+20
+    scanAfter,R.db.raidScanAt=now+600,now
     raidCensus={nonce=nonce,at=now,owner=G.Me(),members=members}
     census,versions=nil,{[R.Key(G.Me())]=R.version}
+    if G.PresenceCheck then G.PresenceCheck(true,members) end
     notify()
     return true
 end
-function G.CheckVersions(raid)
+function G.CheckVersions(raid,targets)
     if raid~=nil and type(raid)~="boolean" then return false,"Choose a guild or raid check." end
     if not manager() then return false,"Team management access required." end
     session()
     if raid==true then return checkRaid() end
     if not online() then return false,"Guild roster unavailable." end
-    if not allow("V",15) then return false,"Please wait before checking again." end
+    local data=G.Data()
+    if versionCooldown(data,"scanAt") then return false,"One check per 10 minutes." end
     local nonce=tostring(R.Now())
-    if not G.Send("V",{nonce}) then return false,"Could not queue the version check." end
-    raidCensus,census,versions=nil,nonce,{[R.Key(G.Me())]=R.version}
+    local selected
+    if targets then
+        if R.db.settings.manualVersions or read(InCombatLockdown)~=false then return false end
+        selected={}
+        local count=0
+        for k,name in pairs(targets) do
+            if count>=5 then break end
+            if k==R.Key(name) and name~=G.Me() and member(name) and G.Send("V",{nonce},name) then
+                selected[k]=name
+                count=count+1
+            end
+        end
+        if count==0 then return false end
+    elseif not G.Send("V",{nonce}) then return false,"Could not queue the version check." end
+    data.scanAt=R.Now()
+    raidCensus,census,versions,directed=nil,nonce,{[R.Key(G.Me())]=R.version},selected
+    if G.PresenceCheck then G.PresenceCheck(false,selected) end
     notify()
     return true
 end
@@ -514,16 +601,24 @@ end
 function G.OnPacket(kind,f,sender,channel)
     if not online() or sender==G.Me() or not member(sender) or type(f)~="table" then return end
     session()
+    if kind=="V" and (channel=="GUILD" or channel=="WHISPER") and #f==1
+        and number(f[1],math.max(1,R.Now()-60),R.Now()+2) then
+        local data=G.Data()
+        if versionCooldown(data,"replyAt") then return end
+        local authorized=false
+        for i=1,7 do if G.Can(i,sender) then authorized=true break end end
+        if authorized and G.Send("W",{f[1],R.version},sender) then data.replyAt=R.Now() end
+        return
+    end
     if channel=="GUILD" then
         if kind=="Q" and #f==0 then return sync(sender) end
-        if kind=="V" and #f==1 and number(f[1],1,9999999999) and allow("V"..sender,15) then
-            return G.Send("W",{f[1],R.version},sender)
-        end
     elseif channel=="WHISPER" then
         if kind=="W" and census and #f==2 and f[1]==census and R.Now()-tonumber(census)<=60
-            and type(f[2])=="string" and #f[2]<=32 and f[2]:match("^[%w_.+-]+$") then
+            and (not directed or directed[R.Key(sender)]==sender) and not versions[R.Key(sender)]
+            and type(f[2])=="string" and #f[2]<=32 and f[2]:match("^[%w_.+-]+$") and f[2]:find("%d") then
             versions[R.Key(sender)]=f[2]
-            notify()
+            if G.PresenceReply then G.PresenceReply(false,sender,f[2]) end
+            if R.VersionChanged then R.VersionChanged() end
         end
     else return end
     if kind~="B" and kind~="A" and kind~="J" then return end

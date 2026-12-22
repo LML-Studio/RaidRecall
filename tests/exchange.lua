@@ -74,6 +74,9 @@ assert(not L.Accept(post,e) and not t.seats[40].here)
 deliver(M,"A")
 M.OnPacket("A",ack,lead,"WHISPER")
 assert(M.Mine(p).status=="Core")
+assert(M.Signup(p,"Healer","Shaman","Restoration","Core"))
+assert(M.Mine(p).status=="Core" and #wire==0)
+assert(not M.Signup(p,"DPS","Mage","Frost","Bench"))
 L.OnPacket("J",j,applicant,"WHISPER")
 deliver(M,"A")
 assert(#L.Inbox(week,7)==1)
@@ -115,6 +118,7 @@ assert(not L.Accept(post,e,"Core"))
 assert(L.Accept(post,e) and #h.bench==1)
 deliver(M,"A")
 assert(M.Mine(p).status=="Bench")
+assert(M.Signup(p,"DPS","Mage","Frost","Either") and #wire==0 and M.Mine(p).status=="Bench")
 assert(M.Signup(p,nil,nil,nil,"Withdraw"))
 deliver(L,"J")
 deliver(M,"A")
@@ -141,6 +145,18 @@ deliver(M,"V")
 deliver(L,"W")
 assert(L.Versions()[applicant:lower()]==R.version and not L.Versions()[peer:lower()])
 assert(L.Versions(false)[applicant:lower()]==R.version and not next(L.Versions(true)))
+local can=M.Can
+function M.Can(id,n) return n==peer or can(id,n) end
+for i=1,50 do M.OnPacket("V",{tostring(now)},peer,"WHISPER") end
+assert(#wire==0,"multiple officers should not trigger more replies")
+now=now+599
+M.OnPacket("V",{tostring(now)},peer,"WHISPER")
+assert(#wire==0 and not L.CheckVersions())
+now=now+1
+M.OnPacket("V",{tostring(now)},peer,"WHISPER")
+assert(#wire==1 and wire[1].kind=="W" and wire[1].target==peer)
+wire={}
+M.Can=can
 M.dev=true
 assert(not M.CheckVersions() and not M.Signup(p,"DPS","","","Bench") and not M.RequestSync())
 M.dev=false
@@ -250,7 +266,9 @@ group[3]="Third Person"
 frames[1]:receive("GROUP_ROSTER_UPDATE")
 assert(not host.Versions()[peer:lower()] and host.Versions()[applicant:lower()]==R.version)
 group[3]=peer
-now=now+21
+now=now+599
+assert(not host.CheckVersions(true))
+now=now+1
 assert(host.CheckVersions(true))
 packet(2,"RAID",lead,query)
 assert(#timers==0)

@@ -212,4 +212,40 @@ drain()
 assert(#G.Inbox(week,7)==1 and sent[#sent].text:match("^A~") and sent[#sent].target=="Rose Sun")
 receive("Rose Nuit","P~7~1800000002~")
 assert(not G.Board(week,7) and not G.Publish(t,true,false))
-print("Guild identity, complete roster, team rights, replay, revocation and transport passed")
+-- Delayed transport must revalidate the current recipient, round and response.
+local seq=clock*100+100
+local function postRemote()
+    seq=seq+2
+    receive("Rose Sun",table.concat({"B",week,7,seq,seq,"2026-12-25","19:00",39,0,0,1,1,"Healer","Shaman","Restoration",1},"~"))
+    local offer=G.Board(week,7)
+    assert(offer and offer.leader=="Rose Sun" and G.Signup(offer,"Healer","Shaman","Restoration","Core"))
+    return offer
+end
+local function requests()
+    local n=0
+    for _,msg in ipairs(sent) do if msg.text:match("^J~2026") then n=n+1 end end
+    return n
+end
+receive("Rose Nuit","P~7~1800000003~~rose sun")
+postRemote()
+receive("Rose Nuit","P~7~1800000004~")
+drain()
+assert(requests()==0,"revoked publisher received private data")
+receive("Rose Nuit","P~7~1800000005~~rose sun")
+postRemote()
+receive("Rose Sun",table.concat({"B",week,7,seq+1},"~"))
+drain()
+assert(requests()==0,"withdrawn post received private data")
+local offer=postRemote()
+assert(G.Signup(offer,nil,nil,nil,"Withdraw"))
+drain()
+assert(requests()==1 and sent[#sent].text:match("~Withdraw$"))
+offer=postRemote()
+local saved=G.Mine(offer)
+saved.name="Rose Nuit"
+assert(not G.Mine(offer) and G.RequestSync())
+drain()
+assert(requests()==1 and saved.name=="Rose Nuit")
+saved.name=G.Me()
+assert(G.Mine(offer)==saved and R.Readable(R.db))
+print("Guild identity, queue revalidation, team rights, replay, revocation and transport passed")

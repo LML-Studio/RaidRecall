@@ -365,11 +365,19 @@ do
     press("Core")
     press("Send signup")
     assert(R.Team().response.status=="Received")
+    press("Tank")
+    for _,v in ipairs(frames) do
+        if v:IsVisible() and v.kind=="EditBox" then assert(v:GetText()=="","stale signup field") end
+    end
+    press("Cancel")
     press("Leader preview")
     assert(G.Manage(5) and not G.Can(5) and not G.IsGM())
     render("leader")
     press("Signups   1")
     render("applications")
+    press("Core")
+    press("Cancel")
+    assert(R.HasModal())
     press("Core")
     press("Core")
     assert(R.Team().response.status=="Core" and R.Team().seats[20].name=="River Bell")
@@ -394,9 +402,10 @@ do
     GetNumGuildMembers=function() return #members end
     GetGuildRosterInfo=function(i)
         local r=members[i]
-        return r[1],r[2],r[3],nil,nil,nil,nil,nil,true
+        return r[1],r[2],r[3],nil,nil,nil,nil,nil,r.offline~=true
     end
-    C_Timer={After=function() end}
+    local expiry
+    C_Timer={After=function(delay,fn) if delay==60 then expiry=fn end end}
     C_ChatInfo={RegisterAddonMessagePrefix=function() return true end,SendAddonMessage=function() error("Unexpected transmission") end}
     G.Init()
     assert(G.Mode()=="guild" and G.IsGM() and G.Manage(2))
@@ -407,7 +416,29 @@ do
     press("Save permissions")
     assert(G.Can(5,"Mira Dawn") and not G.Can(6,"Mira Dawn") and not G.Can(5,"River Bell"))
     press("Check versions")
+    assert(expiry==nil,"opening cached results must not request a version")
+    press("Refresh")
+    local ts=GetServerTime()
+    G.OnPacket("W",{tostring(ts),"2.0"},"Mira Dawn","WHISPER")
+    G.OnPacket("W",{tostring(ts),"1.5"},"River Bell","WHISPER")
+    members[2].offline=true
+    G.Refresh()
+    local h=G.VersionHistory(false)["mira dawn"]
+    assert(h.version=="2.0" and h.at==ts and h.status=="Verified")
+    GetServerTime=function() return ts+600 end
+    expiry()
+    press("Refresh")
+    GetServerTime=function() return ts+661 end
+    expiry()
+    assert(G.VersionHistory(false)["river bell"].status=="No reply")
+    assert(G.VersionHistory(false)["river bell"].version=="1.5")
+    assert(G.VersionHistory(false)["mira dawn"].version=="2.0")
     render("versions")
+    R.db.settings.locale="frFR"
+    R.NetworkChanged()
+    render("versionsFR")
+    R.db.settings.locale="enUS"
+    R.NetworkChanged()
     press("Guild reminder")
     assert(R.HasModal())
     R.CloseModal()
@@ -453,5 +484,12 @@ do
         if entry[1]=="frFR" then render("memberFR") end
     end
     R.db.settings.locale="enUS"
-    print("Guild UI passed: dual preview, role boundaries, approval, no live sends, applications and recovery.")
+    R.Render()
+    press("My signup")
+    G.OnPacket("B",{R.db.week,"5",tostring(shared.rev+1)},"Aster Vale","GUILD")
+    assert(not G.Board(R.db.week,5))
+    press("Send signup")
+    press("Cancel")
+    assert(not pcall(find,"Sign up") and not pcall(find,"My signup"))
+    print("Guild UI passed: dual preview, role boundaries, approval, version evidence, stale posts and recovery.")
 end

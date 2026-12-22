@@ -108,6 +108,12 @@ event("GROUP_ROSTER_UPDATE")
 event("ENCOUNTER_END",42,"First boss",1,5,0)
 event("ENCOUNTER_END",42,"First boss",1,5,1)
 assert(not modal and not G.PendingReferral() and calls==0)
+local before=party
+party={party1={"New Player","Mage","MAGE","NONE"}}
+event("GROUP_ROSTER_UPDATE")
+assert(not G.CheckReferral() and not modal,"a new group inherited the previous candidate")
+party=before
+event("GROUP_ROSTER_UPDATE")
 kind="none"
 assert(G.CheckReferral() and confirm)
 confirm()

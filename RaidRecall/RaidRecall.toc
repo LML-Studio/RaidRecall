@@ -16,6 +16,7 @@ Recruit.lua
 Schedule.lua
 Guild.lua
 Exchange.lua
+Presence.lua
 Permissions.lua
 Community.lua
 Referrals.lua

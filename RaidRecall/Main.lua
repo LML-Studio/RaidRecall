@@ -158,7 +158,7 @@ function R.views.settings(p)
         R.Text(b,row[2],24,0,317,43,16,C.light)
         R.Text(b,s[flag] and "On" or "Off",355,0,88,43,16,s[flag] and C.green or C.muted,"RIGHT")
     end
-    R.Text(p,"Drag the header to move. Scroll over the header to resize.",0,263,1015,36,17,C.light)
+    R.Text(p,"Drag the header to move. Scroll over the header to resize.",0,276,1015,31,17,C.light)
     R.Text(p,"Use /raidrecall or set a shortcut under Key Bindings.",0,302,1015,33,16,C.muted)
     R.Button(p,"Reset windows",0,366,228,45,function() R.Align(true) end)
     R.Button(p,"Play sound",238,366,218,45,function() R.Sound("seal") end)
@@ -173,6 +173,15 @@ function R.views.settings(p)
             G.PendingReferral()
             R.Changed()
         end,not s.noReferrals and "active" or nil)
+        for id=1,7 do
+            if G.Can(id) then
+                R.Button(p,L("Check returning players").."   ·   "..L(s.manualVersions and "Off" or "On"),557,242,472,34,function()
+                    s.manualVersions=not s.manualVersions
+                    R.Changed()
+                end,not s.manualVersions and "active" or nil)
+                break
+            end
+        end
     end
     local home=G.Mode()=="solo" and not G.dev and "week" or "community"
     R.Button(p,home=="week" and "Raid week" or "Raid board",802,366,227,45,function() R.Go(home) end,"gold")

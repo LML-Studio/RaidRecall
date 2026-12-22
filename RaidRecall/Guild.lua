@@ -152,7 +152,7 @@ end
 -- Replies and signup decisions must never fall back to a guild broadcast.
 local function allowed(kind,whisper)
     if kind=="B" or kind=="P" then return true end
-    if whisper then return kind=="J" or kind=="A" or kind=="W" end
+    if whisper then return kind=="J" or kind=="A" or kind=="W" or kind=="V" end
     return kind=="Q" or kind=="V"
 end
 local function encode(kind,fields)
@@ -176,7 +176,9 @@ local function pump()
     local dest=item.target and member(item.target)
     if not G.dev and scope==item.scope and me==item.owner and member(me) and read(IsInGuild)==true
         and guildKey()==scope and (not item.target or dest and dest.online)
-        and (not item.policy or G.IsGM()) and (not item.team or G.Can(item.team)) then
+        and (not item.policy or G.IsGM() and G.Policy(tonumber(item.fields[1])).rev==tonumber(item.fields[2]))
+        and (not item.team or G.Can(item.team))
+        and (not G.CurrentMessage or G.CurrentMessage(item.kind,item.fields,item.target)) then
         local result=read(C_ChatInfo.SendAddonMessage,prefix,item.text,item.target and "WHISPER" or "GUILD",item.target)
         if result~=true and result~=0 then
             G.lastError="Guild message not sent"
@@ -199,7 +201,7 @@ local function prepare(kind,fields,target)
         if not dest or not dest.online then return false end
         target=dest.name
     end
-    return {text=text,scope=scope,owner=me,target=target,team=team,policy=kind=="P"}
+    return {text=text,scope=scope,owner=me,target=target,team=team,policy=kind=="P",kind=kind,fields=fields}
 end
 local function enqueue(items)
     for _,item in ipairs(items) do queue[#queue+1]=item end
@@ -259,6 +261,7 @@ local function savePolicies(first,last,ranks,names)
     end
     for id,p in pairs(updates) do d.policies[id]=p end
     enqueue(items)
+    if G.PresenceChanged then G.PresenceChanged() end
     if R.AccessChanged then R.AccessChanged() end
     return true
 end
@@ -283,6 +286,7 @@ local function acceptPolicy(f,sender)
         p.names[f[i]]=true
     end
     G.Data().policies[id]=p
+    if G.PresenceChanged then G.PresenceChanged() end
     if R.AccessChanged then R.AccessChanged() end
     if not replay and C_Timer and C_Timer.After then
         local pending={key=scope}
@@ -323,6 +327,7 @@ function G.Refresh()
     if G.dev then
         queue,requests,synced,replay={},{},nil,nil
         mode,me,scope,master,roster,ranksByIndex="unknown",nil,nil,nil,{},{}
+        if G.PresenceChanged then G.PresenceChanged() end
         return
     end
     local old,previous,rows,owner=mode,scope,roster,me
@@ -341,6 +346,7 @@ function G.Refresh()
             if not roster[key] or roster[key].rank~=r.rank then changed=true break end
         end
     end
+    if G.PresenceChanged then G.PresenceChanged() end
     if changed then
         if R.AccessChanged then R.AccessChanged() end
     elseif R.NetworkChanged then R.NetworkChanged() end
@@ -377,4 +383,5 @@ function G.Init()
     if G.StartExchange then G.StartExchange() end
     if G.StartReferrals then G.StartReferrals() end
     G.Refresh()
+    if G.StartPresence then G.StartPresence() end
 end
