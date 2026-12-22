@@ -96,7 +96,7 @@ async function check(browser) {
   await has('.teamstats',/40\/40 planned/);
   await has('.teamstats',/37 present/);
   await has('.complete',/Roster full/);
-  assert.equal(await page.locator('.complete .stamp').count(),1);
+  assert.equal(await page.locator('.complete .stamp').count(),0);
   await shot('full');
   await stale.locator('nav [data-id=week]').click();
   await stale.reload();
@@ -137,7 +137,13 @@ async function check(browser) {
   await click('tab','guests');
   await click('guestSeat','6-4');
   assert(await btn('whisper',4).evaluate(el=>el===document.activeElement));
+  await click('whisper',4);
+  await click('accept');
   await click('direction','standards');
+  await page.reload();
+  await has('.follow',/2 contacts/);
+  await click('reset');
+  await click('accept');
   for(const width of [340,390,870,1024,1366,1440]){
     await page.setViewportSize({width,height:768});
     await click('direction','standards');await fit();

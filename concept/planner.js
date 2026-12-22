@@ -146,9 +146,11 @@ function teamRow(t) {
 function detail(teams) {
   if(teams.length===4)return '';
   const names=teams.map(t=>`<div><b>${t.letter}</b> ${t.time}<span>${here(t)} present · ${t.bench.length} bench</span></div>`).join('');
-  const t=teams[0], guest=guests.findIndex((g,i)=>g[1]===open(t)[0]?.role&&state.contacts[i]);
-  const trail=teams.length===1?(guest>=0?
-    button('jump',t.id+'-'+open(t)[0].key,`<b>${guests[guest][0]}</b> · Resume search ${glyph('arrow')}`,'follow'):
+  const t=teams[0], vacancy=open(t)[0];
+  const contacts=guests.filter((g,i)=>vacancy&&state.outreach[[t.id,vacancy.key,i].join('-')]);
+  const label=contacts.length===1?contacts[0][0]:contacts.length+' contacts';
+  const trail=teams.length===1?(vacancy?
+    button('jump',t.id+'-'+open(t)[0].key,`<b>${label}</b> · Resume search ${glyph('arrow')}`,'follow'):
     `<span class="good">${seal()} Roster complete</span>`):'';
   return `<div class="railinfo">${names}${trail}</div>`;
 }
@@ -354,7 +356,13 @@ function assign(i){
     s.name=name; s.here=false; delete t.drafts[s.key];
     go('recruit');
     if(!open(t).length) {
-      $('.complete .seal')?.classList.add('stamp');
+      if(!state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const seal=$('.complete .seal');
+        seal?.classList.add('stamp');
+        const stop=()=>seal?.classList.remove('stamp');
+        seal?.addEventListener('animationend',stop,{once:true});
+        seal?.addEventListener('animationcancel',stop,{once:true});
+      }
       tone();
     }
     info('Seat filled. No invitation sent.');
