@@ -15,6 +15,8 @@ local function check(p,x,y,w,h)
 end
 function R.Text(p,_,x,y,w,h) check(p,x,y,w,h) end
 function R.Panel(p,x,y,w,h) check(p,x,y,w,h); return region(w,h) end
+R.Rule=R.Panel
+function R.Art(p,_,x,y,w,h) return R.Panel(p,x,y,w,h) end
 function R.Button(p,label,x,y,w,h,callback)
     check(p,x,y,w,h)
     local b = region(w,h)

@@ -93,7 +93,7 @@ local function render(tag,live)
     for _,v in ipairs(frames) do
         if v.strata=="TOOLTIP" then
             if live and v==R.main.notice then
-                assert(v:IsShown() and v.parent==R.main and v.y>=625 and v.y+v.h<=650 and v.x+v.w<=1046)
+                assert(v:IsShown() and v.parent==R.main and v.y>=R.main.content.y+430 and v.y+v.h<R.main:GetHeight() and v.x+v.w<R.main.buildLabel.x)
             elseif not live then v:run("OnUpdate",4) end
         end
     end
@@ -263,7 +263,7 @@ for _,locale in ipairs({"frFR","esES"}) do
     R.Assign(R.Team(),40,{name="Ena North",role="Healer",spec="Restoration",class="Shaman"})
     R.Render()
     local seal=R.main.seal
-    assert(seal:IsShown() and seal.x+seal.text.x+seal.text.w<R.main.buildLabel.x)
+    assert(seal:IsShown() and seal.x+seal.text.x+seal.text.w<R.main.notice.x and seal.y+seal.h<R.main:GetHeight())
     render("seal"..locale)
 end
 R.db.settings.locale="enUS"
@@ -373,6 +373,30 @@ do
         assert(R.db.page=="community" and not pcall(find,"Recruitment"))
     end
     render("member")
+    -- Physical footprint stays consistent when the global UI scale changes.
+    local lw,lh=UIParent:GetWidth(),UIParent:GetHeight()
+    local savedWindow=R.db.windows.main
+    R.db.windows.main={}
+    for _,height in ipairs({1080,1440,2160}) do
+        local pixels=height*16/9
+        GetPhysicalScreenSize=function() return pixels,height end
+        local previousWidth
+        for _,scale in ipairs({.64,1,1.35,1.875}) do
+            UIParent:SetSize(pixels/scale,height/scale)
+            UIParent:SetScale(scale)
+            R.Align()
+            local width=R.main:GetWidth()*R.main:GetEffectiveScale()
+            assert(width<pixels*.54 and width>pixels*.36)
+            if previousWidth then assert(math.abs(width-previousWidth)<1) end
+            previousWidth=width
+            if scale==1 then render("member"..height) end
+        end
+    end
+    GetPhysicalScreenSize=nil
+    UIParent:SetSize(lw,lh)
+    UIParent:SetScale(1)
+    R.db.windows.main=savedWindow
+    R.Align()
     press("Restoration Shaman  /  Healer")
     render("signup")
     press("Core")
@@ -435,8 +459,9 @@ do
     G.Init()
     assert(G.Mode()=="guild" and G.IsGM() and G.Manage(2))
     R.Go("community",5)
+    render("unpublished")
     press("Permissions")
-    press("[ ]  Raid officers")
+    press("Raid officers")
     render("permissions")
     press("Save permissions")
     assert(G.Can(5,"Mira Dawn") and not G.Can(6,"Mira Dawn") and not G.Can(5,"River Bell"))
@@ -496,6 +521,7 @@ do
     G.Refresh()
     assert(not R.HasModal() and not G.Manage(5) and R.db.page=="community")
     assert(not pcall(find,"Permissions") and not pcall(find,"Manage team"))
+    render("applicant")
     press("Sign up")
     press("Bench")
     press("Send signup")
@@ -508,9 +534,19 @@ do
     shared.needs=originalNeeds
     assert(R.Readable(R.db))
     press("Settings")
-    press("Dungeon referrals   ·   Off")
+    local function toggleReferrals(state)
+        for _,b in ipairs(frames) do
+            if b.kind=="Button" and b.tip=="Dungeon referrals" and b:IsVisible() then
+                assert(b.rrPool.text[2].text==state)
+                b:run("OnClick","LeftButton")
+                return
+            end
+        end
+        error("Missing referral toggle")
+    end
+    toggleReferrals("Off")
     assert(not R.db.settings.noReferrals)
-    press("Dungeon referrals   ·   On")
+    toggleReferrals("On")
     assert(R.db.settings.noReferrals)
     R.Go("community",5)
     for _,entry in ipairs(R.languages) do
@@ -526,5 +562,6 @@ do
     press("Send signup")
     press("Cancel")
     assert(not pcall(find,"Sign up") and not pcall(find,"My signup"))
+    render("emptyMember")
     print("Guild UI passed: dual preview, role boundaries, approval, version evidence, stale posts and recovery.")
 end

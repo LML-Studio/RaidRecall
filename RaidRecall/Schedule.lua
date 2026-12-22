@@ -211,7 +211,7 @@ local function editPool(t, once)
                 for i=1,7 do
                     local d = i-1
                     R.Button(p, days[i], 8+d*68, 31, 64, 34, function() poolData.day=d; draw() end,
-                        d == poolData.day and "active" or nil, once and R.Date(key,d) or days[i])
+                        d == poolData.day and "tabOn" or "tab", once and R.Date(key,d) or days[i])
                 end
                 R.Text(p, "Server time", 484, 31, 125, 34, 15, R.C.light, "RIGHT")
                 R.Input(p,poolData.time,620,31,88,34,"HH:MM",function(value) poolData.time=value end)
@@ -219,20 +219,21 @@ local function editPool(t, once)
             R.Input(p,name,8,79,292,34,"Full character name",function(value) name=value end)
             R.Button(p,roles[role],306,79,144,34,function() role=role%#roles+1; draw() end,nil,"Cycle role")
             R.Button(p,reserve and "Reserve" or "Regular",456,79,132,34,function() reserve=not reserve; draw() end,nil,"Switch between regular and reserve")
-            R.Button(p,"Add",594,79,114,34,add,"gold")
+            R.Button(p,"Add",594,79,114,34,add,"link")
             local pages = math.max(1,math.ceil(#list/5))
             n=math.min(n,pages)
             for i=(n-1)*5+1, math.min(n*5,#list) do
                 local row, index, y = list[i], i, 124+((i-1)%5)*36
-                R.Text(p,R.Raw(row.name),12,y,286,32,16,R.C.light)
+                if i%2==1 then R.Rule(p,8,y,700,32,R.C.blue,.05) end
+                R.Text(p,R.Raw(row.name),12,y,286,32,14,R.C.light)
                 R.Button(p,row.role or "Role",306,y,144,32,function()
                     local nextRole = 1
                     for j, value in ipairs(roles) do if row.role==value then nextRole = j%#roles+1 end end
                     row.role = roles[nextRole]; draw()
-                end,"quiet","Cycle role")
+                end,"link","Cycle role")
                 R.Button(p,row.reserve and "Reserve" or "Regular",456,y,132,32,function()
                     row.reserve=not row.reserve; draw()
-                end,"quiet","Switch between regular and reserve")
+                end,"link","Switch between regular and reserve")
                 R.Button(p,"Remove",594,y,114,32,function() table.remove(list,index); draw() end,"quiet",row.name)
             end
             if #list==0 then R.Text(p,"Add names above or bring in this team's roster.",8,176,700,46,17,R.C.muted,"CENTER") end
@@ -243,7 +244,7 @@ local function editPool(t, once)
                 if added>0 then n=math.ceil(#list/5) end
                 draw()
                 R.Toast(overflow>0 and "Pool limit reached (80 players)." or R.L("Added").."  "..added)
-            end,nil,"Include this week's starters and reserves once.")
+            end,"link","Include this week's starters and reserves once.")
             if once then
                 R.Button(p,"Add from pool",204,350,190,36,function()
                     local before = #list
@@ -257,7 +258,7 @@ local function editPool(t, once)
                     end
                     if #list>before then n=math.ceil(#list/5) end
                     draw(); R.Toast(R.L("Added").."  "..(#list-before))
-                end,nil,"Bring in missing names from the standing pool without changing this date.")
+                end,"link","Bring in missing names from the standing pool without changing this date.")
             end
             R.Button(p,"Cancel",400,350,122,36,R.CloseModal,"quiet")
             R.Button(p,once and "Save this date" or "Save pool",528,350,180,36,save,"gold")
@@ -422,10 +423,10 @@ local function markAsked(t, data)
                 local btn=R.Button(p,"",8,y,680,33,function()
                     checked[i]=not checked[i]
                     draw()
-                end,checked[i] and "active" or nil,member.name)
-                R.Text(btn,R.Raw(member.name),12,0,340,33,16,R.C.light)
-                R.Text(btn,member.reserve and "Reserve" or "Regular",360,0,145,33,15,R.C.muted)
-                R.Text(btn,checked[i] and "Selected" or "Skip",511,0,154,33,15,checked[i] and R.C.gold or R.C.muted,"RIGHT")
+                end,checked[i] and "current" or "row",member.name)
+                R.Text(btn,R.Raw(member.name),12,0,340,33,14,R.C.light)
+                R.Text(btn,member.reserve and "Reserve" or "Regular",360,0,145,33,13,R.C.muted)
+                R.Text(btn,checked[i] and "Selected" or "Skip",511,0,154,33,13,checked[i] and R.C.green or R.C.muted,"RIGHT")
             end
             R.Button(p,"Cancel",8,331,156,36,R.CloseModal,"quiet")
             if count>0 then
@@ -531,7 +532,7 @@ local function reminder(t, data, member)
         for i, value in ipairs({"Asked","Available","Declined"}) do
             R.Button(p,value,8+(i-1)*218,270,210,40,function()
                 if value ~= status then record(value) end
-            end,value==status and "active" or nil)
+            end,value==status and "tabOn" or "tab")
         end
     end)
 end
@@ -566,88 +567,111 @@ function R.views.schedule(p,t)
             if not run(team) then missing=missing+1 end
         end
     end
-    R.Text(p,"Upcoming",12,5,135,36,19,R.C.gold)
+    R.Text(p,"Upcoming",8,0,124,32,16,R.C.light)
     for i=1,4 do
         local week = R.Week(i)
         local range = week:sub(6).."  -  "..R.Date(week,6):sub(6)
-        R.Button(p,range,148+(i-1)*136,5,130,36,function()
+        R.Button(p,range,136+(i-1)*134,0,130,32,function()
             if key~=week then R.SetWeek(week) end
-        end,week==key and "active" or nil,week.."   -   "..R.Date(week,6))
+        end,week==key and "tabOn" or "tab",week.."   -   "..R.Date(week,6))
     end
+    R.Rule(p,889,7,1,18,R.C.blue,.22)
+    R.Button(p,"Calendar",910,0,121,32,calendar,"link","Toggle the game calendar to check existing invitations. No sync or invitations.")
+
+    -- Recurring choices are kept together, apart from the selected date.
+    R.Rule(p,5,48,282,360,"15334A",.38)
+    R.Text(p,"Standing pool",21,62,250,26,16,R.C.light)
+    R.Text(p, R.L(days[preset.day+1]).."   ·   "..preset.time.."  "..R.L("server time"),21,91,250,23,13,R.C.muted)
+    local reserve = totals(preset.members)
+    local total = #preset.members
+    local regulars = total - reserve
+    R.Text(p,regulars.." "..R.L("regulars"),21,127,119,23,14,R.C.light)
+    R.Text(p,reserve.." "..R.L("reserves"),144,127,127,23,14,R.C.muted,"RIGHT")
+    if total == 0 then
+        R.Rule(p,21,155,250,3,R.C.blue,.2)
+    else
+        local split = math.floor(250 * regulars / total)
+        if regulars > 0 then R.Rule(p,21,155,split,3,R.C.green,.78) end
+        if reserve > 0 then R.Rule(p,21+split,155,250-split,3,R.C.gold,.78) end
+    end
+    R.Button(p,"Edit player pool",21,176,250,31,function() editPool(t,false) end,not data and total == 0 and "gold" or "link","Set recurring start time, players and reserves.")
+    R.Text(p,"Applies to unprepared dates only.",21,213,250,39,13,R.C.muted)
+    R.Rule(p,21,262,250,1,R.C.blue,.18)
+    R.Text(p,"All teams",21,272,250,24,15,R.C.light)
+    R.Button(p,"Save all lineups",21,297,250,31,function() capturePools(key) end,"link","Merge new names from every roster into its own standing pool.")
+    R.Text(p,"Keeps existing names.",21,327,250,26,13,R.C.muted)
+
     if missing > 0 then
-        R.Button(p,R.L("Prepare teams").."  ("..missing..")",699,5,194,36,function()
+        R.Button(p,R.L("Prepare teams").."  ("..missing..")",21,361,250,32,function()
             R.Confirm("Prepare this week?",key.."   -   "..R.Date(key,6).."\n"..R.L("Copy standing pools for unprepared teams. Existing plans stay intact. No messages or attendance carry over."),
                 "Prepare teams",function()
                     if key~=R.db.week then return end
                     local n = R.PrepareWeek(key)
                     R.Changed(); R.Toast(R.L("Teams prepared").."  "..n)
                 end)
-        end,"gold","Prepare all missing teams for this week without sending anything.")
+        end,"link","Prepare all missing teams for this week without sending anything.")
     else
-        R.Text(p, teamCount.." / "..teamCount.."  "..R.L("prepared"),699,5,194,36,16,R.C.green,"CENTER")
+        R.Text(p,teamCount.." / "..teamCount.."  "..R.L("prepared"),21,361,250,32,13,R.C.green,"CENTER")
     end
-    R.Button(p,"Calendar",900,5,128,36,calendar,nil,"Toggle the game calendar to check existing invitations. No sync or invitations.")
-
-    R.Panel(p,10,55,300,355,R.C.blue,0.09)
-    R.Text(p,"Standing pool",26,67,268,32,20,R.C.gold)
-    R.Text(p, R.L(days[preset.day+1]).."   /   "..preset.time.."  "..R.L("server time"),26,106,268,26,16,R.C.light)
-    local reserve = totals(preset.members)
-    R.Text(p,(#preset.members-reserve).." "..R.L("regulars").."   /   "..reserve.." "..R.L("reserves"),26,138,268,26,16,R.C.light)
-    R.Button(p,"Edit player pool",26,182,268,40,function() editPool(t,false) end,nil,"Set recurring start time, players and reserves.")
-    R.Text(p,"Applies to unprepared dates only.",26,228,268,48,15,R.C.muted)
-    R.Text(p,"All teams",26,288,268,28,16,R.C.gold)
-    R.Button(p,"Save all lineups",26,326,268,40,function() capturePools(key) end,nil,"Merge new names from every roster into its own standing pool.")
-    R.Text(p,"Keeps existing names.",26,371,268,28,14,R.C.muted)
-
     if not data then
-        R.Text(p,"Prepare this team",354,97,628,44,20,R.C.gold,"CENTER")
-        R.Text(p,#preset.members==0 and "Your pool is empty. Add regulars or bring in this week's lineup first."
-            or "Copy regulars and reserves into a separate list for this week.",354,158,628,56,17,R.C.light,"CENTER")
-        R.Button(p,"Prepare this team",536,240,264,42,function()
+        R.Text(p,R.Title(t).."    ·    "..key.."  -  "..R.Date(key,6):sub(6),334,119,670,32,17,R.C.light,"CENTER")
+        R.Text(p,total==0 and "Your pool is empty. Add regulars or bring in this week's lineup first."
+            or "Copy regulars and reserves into a separate list for this week.",334,161,670,34,14,R.C.muted,"CENTER")
+        R.Button(p,"Prepare this team",563,217,212,35,function()
             if R.Team()~=t or key~=R.db.week or not prepare(t,key) then return end
             R.Changed(); R.Toast("Team prepared. Nothing sent.")
-        end,"gold","Start with fresh replies. Attendance and messages never carry over.")
-        R.Text(p,"Already planned lineups keep their own start times.",354,304,628,44,15,R.C.muted,"CENTER")
+        end,total>0 and "gold" or "link","Start with fresh replies. Attendance and messages never carry over.")
+        R.Text(p,"Already planned lineups keep their own start times.",334,266,670,29,13,R.C.muted,"CENTER")
         return
     end
     local list = copyList(data.members)
     local _, available, waiting, remaining = totals(list,data)
-    R.Text(p,t.date.."   /   "..t.time.."  "..R.L("server time"),332,56,466,32,19,R.C.gold)
-    R.Button(p,"Adjust this date",806,58,222,36,function() editPool(t,true) end,nil,"Change only this date. Your standing pool stays intact.")
-    R.Text(p, available.." "..R.L("available").."   /   "..waiting.." "..R.L("pending").."   /   "..remaining.." "..R.L("to review"),
-        332,92,690,28,15,R.C.muted)
+    R.Text(p,t.date.."   ·   "..t.time.."  "..R.L("server time"),312,47,466,30,16,R.C.light)
+    R.Button(p,"Adjust this date",829,47,202,30,function() editPool(t,true) end,#list==0 and "gold" or "link","Change only this date. Your standing pool stays intact.")
+    R.Text(p, available.." "..R.L("available").."    ·    "..waiting.." "..R.L("pending").."    ·    "..remaining.." "..R.L("to review"),
+        312,79,707,24,13,R.C.muted)
     local visible = {}
     for _, member in ipairs(list) do
         if not pendingOnly or not response(data,R.Key(member.name)) then visible[#visible+1]=member end
     end
     local pages = math.max(1,math.ceil(#visible/6))
     page = math.min(page,pages)
+    if #visible > 0 then
+        R.Text(p,"Player",322,111,270,23,12,R.C.muted)
+        R.Text(p,"Roster",583,111,120,23,12,R.C.muted)
+        R.Text(p,"Role",707,111,137,23,12,R.C.muted)
+        R.Text(p,"Reply",859,111,154,23,12,R.C.muted,"RIGHT")
+        R.Rule(p,310,135,721,1,R.C.blue,.21)
+    end
     for i=(page-1)*6+1,math.min(page*6,#visible) do
-        local member, y = visible[i], 126+((i-1)%6)*40
+        local member, y = visible[i], 140+((i-1)%6)*36
         local state = response(data,R.Key(member.name))
-        local button = R.Button(p,"",330,y,698,37,function() reminder(t,data,member) end,nil,
+        if i%2==1 then R.Rule(p,310,y,721,34,R.C.blue,.05) end
+        local button = R.Button(p,"",310,y,721,34,function() reminder(t,data,member) end,"row",
             member.name.."   /   "..R.L("Review a reminder or record a reply."))
-        R.Text(button,R.Raw(member.name),14,0,280,37,16,R.C.light)
-        R.Text(button,member.reserve and "Reserve" or "Regular",304,0,112,37,15,R.C.muted)
-        R.Text(button,member.role or "Role unknown",420,0,130,37,15,R.C.muted)
-        local color = state=="Available" and R.C.green or state=="Declined" and R.C.red or state and R.C.light or R.C.gold
-        R.Text(button,state or "Review",551,0,131,37,16,color,"RIGHT")
+        R.Text(button,R.Raw(member.name),12,0,257,34,14,R.C.light)
+        R.Text(button,member.reserve and "Reserve" or "Regular",273,0,120,34,13,R.C.muted)
+        R.Text(button,member.role or "Role unknown",397,0,137,34,13,R.C.muted)
+        local color = state=="Available" and R.C.green or state=="Declined" and R.C.red or state and R.C.light or R.C.blue
+        R.Text(button,state or "Review",540,0,163,34,13,color,"RIGHT")
     end
     if #visible==0 then
         R.Text(p,#list==0 and "No players yet. Use Adjust this date to add names." or "All requests reviewed.",
-            340,201,668,70,17,R.C.muted,"CENTER")
+            324,201,692,38,15,R.C.muted,"CENTER")
     end
-    R.Button(p,pendingOnly and "Show everyone" or "To review",330,374,158,34,function()
-        page, pendingOnly = 1, not pendingOnly
-        R.Render()
-    end,pendingOnly and "active" or nil,"Filter out prepared drafts and recorded replies.")
+    if #list>0 then
+        R.Button(p,pendingOnly and "Show everyone" or "To review",310,374,158,32,function()
+            page, pendingOnly = 1, not pendingOnly
+            R.Render()
+        end,pendingOnly and "tabOn" or "link","Filter out prepared drafts and recorded replies.")
+    end
     if remaining>0 then
-        R.Button(p,"Mark asked",494,374,154,34,function() markAsked(t,data) end,nil,
+        R.Button(p,"Mark asked",474,374,158,32,function() markAsked(t,data) end,available>0 and "link" or "gold",
             "Record people you already contacted elsewhere. No messages sent.")
     end
     if available>0 then
-        R.Button(p,"Place available",654,374,222,34,function() placeAll(t,data) end,nil,
+        R.Button(p,"Place available",640,374,222,32,function() placeAll(t,data) end,"gold",
             "Review all available players for this date, including those hidden by filters.")
     end
-    pager(p,886,375,page,pages,function(n) page=n; R.Render() end)
+    pager(p,886,374,page,pages,function(n) page=n; R.Render() end)
 end

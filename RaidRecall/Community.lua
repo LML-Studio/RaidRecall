@@ -125,9 +125,9 @@ local function done(ok,reason)
 end
 local function pages(p,x,y,w,count,page,show)
     if count<2 then return end
-    R.Button(p,"<",x,y,40,32,function() show(math.max(1,page-1)) end)
-    R.Text(p,page.." / "..count,x+41,y,w-82,32,15,C.muted,"CENTER")
-    R.Button(p,">",x+w-40,y,40,32,function() show(math.min(count,page+1)) end)
+    R.Button(p,"<",x,y,40,32,function() show(math.max(1,page-1)) end,"link")
+    R.Text(p,page.." / "..count,x+41,y,w-82,32,13,C.muted,"CENTER")
+    R.Button(p,">",x+w-40,y,40,32,function() show(math.min(count,page+1)) end,"link")
 end
 local function vacancy(s)
     local name=R.Label(s)
@@ -153,30 +153,32 @@ local function signup(t,post,initial)
     end
     local function show()
         R.Modal(L("My signup").."   /   "..R.Title(t),650,354,function(p)
-            R.Text(p,post.date.."   "..post.time.."    ·    "..post.leader,0,0,650,27,17,C.green)
-            R.Text(p,"Choose a role and your preferred placement.",0,37,646,25,16,C.light)
+            R.Text(p,post.date.."   "..post.time.."    ·    "..post.leader,0,0,650,24,14,C.green)
+            R.Text(p,"Role",0,36,646,23,13,C.muted)
             for i,v in ipairs({"Tank","Healer","DPS","Melee DPS","Ranged DPS"}) do
-                R.Button(p,v,(i-1)*131,72,125,39,function() role=v show() end,v==role and "selected" or nil)
+                R.Button(p,v,(i-1)*131,60,125,32,function() role=v show() end,v==role and "tabOn" or "tab")
             end
-            R.Text(p,"Class",0,118,310,23,14,C.muted)
-            R.Text(p,"Specialization",328,118,311,23,14,C.muted)
-            R.Input(p,class,0,145,320,37,"Class",function(v) class=v end)
-            R.Input(p,spec,328,145,321,37,"Specialization",function(v) spec=v end)
+            R.Text(p,"Class",0,106,310,23,13,C.muted)
+            R.Text(p,"Specialization",328,106,311,23,13,C.muted)
+            R.Input(p,class,0,132,320,35,"",function(v) class=v end)
+            R.Input(p,spec,328,132,321,35,"",function(v) spec=v end)
+            R.Text(p,"Preference",0,180,646,23,13,C.muted)
             for i,v in ipairs({"Core","Bench","Either"}) do
-                R.Button(p,v,(i-1)*219,198,211,39,function() pref=v show() end,v==pref and "selected" or nil)
+                R.Button(p,v,(i-1)*219,204,211,32,function() pref=v show() end,v==pref and "tabOn" or "tab")
             end
-            R.Text(p,G.dev and "No messages leave this preview." or "Only your character and signup go to the raid leader.",0,252,647,29,15,C.muted)
+            R.Text(p,G.dev and "No messages leave this preview." or "Only your character and signup go to the raid leader.",0,252,647,29,13,C.muted)
+            R.Rule(p,0,294,650,1,C.muted,.16)
             if former and former.preference~="Withdraw" then
-                R.Button(p,"Withdraw",0,309,171,40,function()
+                R.Button(p,"Withdraw",0,311,130,34,function()
                     R.Confirm("Cancel signup?",post.title.."   /   "..post.date.."   "..post.time.."\n"..L("The leader reviews your seat after withdrawal."),
                         "Confirm withdrawal",function() submit("Withdraw") end,show)
                 end,"danger")
             end
-            R.Button(p,"Cancel",185,309,163,40,R.CloseModal)
+            R.Button(p,"Cancel",former and (former.status=="Core" or former.status=="Bench") and 188 or 294,311,143,34,R.CloseModal,"quiet")
             if former and (former.status=="Core" or former.status=="Bench") then
                 R.Text(p,"Withdraw before changing an accepted signup.",359,301,291,51,15,C.gold,"RIGHT"):SetWordWrap(true)
             else
-                R.Button(p,"Send signup",365,309,284,40,function() submit(pref) end,"gold")
+                R.Button(p,"Send signup",452,311,197,34,function() submit(pref) end,"gold")
             end
         end)
     end
@@ -194,18 +196,19 @@ local function publish(t,old)
     local function show()
         local count,here,open=R.Count(t)
         R.Modal(R.Title(t).."   /   "..L("Guild signups"),631,304,function(p)
-            R.Text(p,t.date.."  "..t.time.."      "..count.."/"..t.cap.."   ·   "..here.." "..L("present").."   ·   "..open.." "..L("open"),0,0,625,34,19,C.gold)
-            R.Text(p,G.dev and "No messages leave this preview." or "Share open needs with guild members. Keep names and notes private.",0,46,630,40,15,C.light)
-            R.Button(p,L("Dungeon referrals").."     "..L(allow and "On" or "Off"),0,94,620,44,function() allow=not allow show() end,allow and "selected" or nil)
+            R.Text(p,t.date.."  "..t.time.."      "..count.."/"..t.cap.."   ·   "..here.." "..L("present").."   ·   "..open.." "..L("open"),0,0,625,34,15,C.green)
+            R.Text(p,G.dev and "No messages leave this preview." or "Share open needs with guild members. Keep names and notes private.",0,46,630,40,14,C.light)
+            R.Button(p,L("Dungeon referrals").."     "..L(allow and "On" or "Off"),0,97,322,34,function() allow=not allow show() end,allow and "tabOn" or "tab")
             local reset=old and (not owner(old) or old.date~=t.date or old.time~=t.time)
-            R.Text(p,reset and "Changing the time or leader starts a fresh signup list." or "Update the board after changing your plan.",0,158,630,49,16,reset and C.red or C.muted)
+            R.Text(p,reset and "Changing the time or leader starts a fresh signup list." or "Update the board after changing your plan.",0,158,630,49,14,reset and C.red or C.muted)
+            R.Rule(p,0,234,630,1,C.muted,.16)
             if old then
-                R.Button(p,"Unpublish",0,253,173,42,function()
+                R.Button(p,"Unpublish",0,253,144,34,function()
                     R.Confirm("Unpublish","Remove this announcement and close signups?","Remove",function() share(false) end)
                 end,"danger")
             end
-            R.Button(p,"Cancel",186,253,157,42,R.CloseModal)
-            R.Button(p,old and "Update board" or "Publish",354,253,273,42,function()
+            R.Button(p,"Cancel",255,253,145,34,R.CloseModal,"quiet")
+            R.Button(p,old and "Update board" or "Publish",413,253,216,34,function()
                 if reset then
                     R.Confirm("Reschedule?","Changing the time or leader starts a fresh signup list.","Publish",function() share(true) end)
                 else share(true) end
@@ -226,10 +229,10 @@ local function applications(t,post)
             if #entries==0 then R.Text(p,"No signups yet.",0,99,802,41,20,C.muted,"CENTER") end
             for i=(page-1)*5+1,math.min(page*5,#entries) do
                 local e=entries[i]
-                local row=R.Panel(p,0,43+(i-1)%5*64,802,60,"112c3d",.9)
-                R.Text(row,R.Raw(e.name),11,3,190,26,17,C.light)
-                R.Text(row,vacancy(e),11,29,354,24,14,C.muted)
-                R.Text(row,L("Preference").."  ·  "..L(e.preference),208,5,168,23,15,C.gold,"RIGHT")
+                local row=R.Panel(p,0,43+(i-1)%5*64,802,60,"112c3d",i%2==1 and .47 or .12)
+                R.Text(row,R.Raw(e.name),11,3,190,26,15,C.light)
+                R.Text(row,vacancy(e),11,29,354,24,13,C.muted)
+                R.Text(row,L("Preference").."  ·  "..L(e.preference),208,5,168,23,13,C.gold,"RIGHT")
                 local function choose(choice)
                     if board(t)~=post or not owner(post) or t~=R.Team() or e.status~="Received" then
                         return R.Toast("Review the current posting.")
@@ -260,17 +263,17 @@ local function applications(t,post)
                 else
                     for j,choice in ipairs({"Core","Bench","Declined"}) do
                         if j==3 or e.preference==choice or e.preference=="Either" then
-                            R.Button(row,j==3 and "Decline" or choice,393+(j-1)*135,10,129,40,function()
+                            R.Button(row,j==3 and "Decline" or choice,393+(j-1)*135,14,129,32,function()
                                 R.Confirm("Review signup",e.name.."   /   "..vacancy(e).."\n"..post.title.."   ·   "..post.date.."   "..post.time,
                                     j==3 and "Decline" or choice,function() choose(choice) end,function() show(page) end)
-                            end,j==3 and "danger" or j==1 and "gold" or "active")
+                            end,j==3 and "danger" or "link")
                         end
                     end
                 end
             end
             pages(p,0,376,212,math.ceil(#entries/5),page,show)
-            R.Button(p,"Manual entry",269,372,219,39,function() R.Go("roster",t.id) end)
-            R.Button(p,"Update board",501,372,301,39,function() publish(t,post) end,"gold")
+            R.Button(p,"Manual entry",389,375,176,34,function() R.Go("roster",t.id) end,"link")
+            R.Button(p,"Update board",582,375,220,34,function() publish(t,post) end,"gold")
         end)
     end
     show(1)
@@ -367,8 +370,8 @@ local function versions(t)
             end
             local function row()
                 R.Clear(tab)
-                R.Button(tab,"Guild",0,0,237,39,function() choose(false) row() end,not raid and "selected" or nil)
-                R.Button(tab,"Live raid",245,0,241,39,function() choose(true) row() end,raid and "selected" or nil)
+                R.Button(tab,"Guild",0,0,237,35,function() choose(false) row() end,not raid and "tabOn" or "tab")
+                R.Button(tab,"Live raid",245,0,241,35,function() choose(true) row() end,raid and "tabOn" or "tab")
             end
             row()
         end
@@ -382,100 +385,188 @@ local function versions(t)
 end
 function R.BoardTools(p,t)
     if G.dev then
-        R.Button(p,G.previewMember and "Leader preview" or "Member preview",593,50,238,35,function()
+        R.Button(p,G.previewMember and "Leader preview" or "Member preview",708,50,172,28,function()
             R.Preview(G.previewMember and "leader" or "member")
-        end,"active")
-        R.Button(p,"Exit preview",838,50,202,35,function() R.Preview() end,"danger")
+        end,"link")
+        R.Button(p,"Exit preview",888,50,152,28,function() R.Preview() end,"quiet")
     elseif G.Mode()=="guild" then
-        if G.IsGM() then R.Button(p,"Permissions",578,50,216,35,function() G.EditPolicy(t) end,"active") end
+        if G.IsGM() then R.Button(p,"Permissions",728,50,135,28,function() G.EditPolicy(t) end,"link") end
         if G.Can(t.id) then
-            R.Button(p,"Check versions",802,50,238,35,function() versions(t) end)
+            R.Button(p,"Check versions",871,50,169,28,function() versions(t) end,"link")
         end
     end
 end
-local function details(p,t,post,lead)
-    local panel=R.Panel(p,529,0,511,374,"112637",.96)
-    local header=R.Button(panel,"",0,0,511,112,function()
-        if lead then R.Go("roster",t.id) elseif post then signup(t,post) else G.Refresh() end
-    end,"quiet",lead and "Manage team" or post and "Sign up" or "Refresh")
-    header.hero=R.Art(header,"Raid"..t.raid,0,0,511,112)
-    R.Art(header,"Shade",0,0,511,112)
-    R.Text(header,R.Title(t),18,42,472,37,25,C.light)
-    local line=post and post.date.."   "..post.time.."   ·   "..post.leader or L("Not announced")
-    R.Text(header,line,20,79,470,24,16,colors[t.raid])
-    local shown=post or lead and G.Describe(t,R.db.week)
-    if shown then
-        local headline=shown.planned.."/"..t.cap.."  "..L("planned").."    ·    "..shown.here.." "..L("present")
-        R.Text(panel,headline,15,116,472,31,17,C.green)
-        local needs=shown.needs
-        local list=R.Panel(panel,14,150,483,110,"081b2b",.8)
-        local function draw(page)
-            R.Clear(list)
-            if #needs==0 then R.Text(list,"Full",14,25,452,51,19,C.green,"CENTER") end
-            for j=(page-1)*3+1,math.min(page*3,#needs) do
-                local row=needs[j]
-                local y=(j-1)%3*36
-                local w=#needs>3 and 324 or 479
-                if post and not owner(post) then
-                    R.Button(list,vacancy(row),2,y,w,34,function() signup(t,post,row) end,"active","Sign up")
-                else R.Text(list,vacancy(row),11,y,w-13,34,16,C.gold) end
-            end
-            pages(list,332,38,146,math.ceil(#needs/3),page,draw)
-        end
-        draw(1)
-    else
-        R.Text(panel,G.Mode()=="unknown" and "Checking guild access" or "Waiting for a shared raid",14,151,482,48,20,C.muted,"CENTER")
+
+local function sync()
+    G.Refresh()
+    if not G.RequestSync() then R.Toast("No active guild roster.") end
+end
+
+-- One stroke per party of five. A fraction of a stroke is one to four players.
+local function occupancy(panel,shown)
+    local parties=shown.cap/5
+    local span=(484+4)/parties
+    for i=1,parties do
+        local x=18+(i-1)*span
+        local filled=math.min(5,math.max(0,shown.planned-(i-1)*5))
+        local width=(span-4)*filled/5
+        if filled>0 then R.Rule(panel,x,151,width,3,C.green,.91) end
+        if filled<5 then R.Rule(panel,x+width,151,span-4-width,3,"395668",.86) end
     end
+end
+
+local function needs(panel,t,shown,editable)
+    local items=shown.needs
+    if #items==0 then
+        R.Art(panel,"Seal",18,201,38,38)
+        R.Text(panel,"Full",67,201,410,38,17,C.green)
+        return
+    end
+    R.Text(panel,"Open needs",18,163,305,30,13,C.muted)
+    local list=R.Panel(panel,18,162,484,145,C.ink,0)
+    local function draw(page)
+        R.Clear(list)
+        pages(list,338,0,146,math.ceil(#items/3),page,draw)
+        for i=(page-1)*3+1,math.min(page*3,#items) do
+            local row=items[i]
+            local y=35+(i-1)%3*36
+            local name=vacancy(row)
+            if editable then
+                local b=R.Button(list,name,0,y,484,34,function() signup(t,shown,row) end,"row",L("Sign up").."   ·   "..name)
+                b.label:SetWidth(443)
+                R.FitLabel(b.label,name,14,C.light,443)
+                R.Text(b,">",456,0,24,34,14,C.green,"RIGHT")
+            else
+                R.Text(list,name,3,y,477,34,14,C.light)
+            end
+            if i%3~=0 and i<#items then R.Rule(list,0,y+34,484,1,C.muted,.10) end
+        end
+    end
+    draw(1)
+end
+
+local function details(p,t,post,lead,announced)
+    local panel=R.Panel(p,520,0,520,374,"112636",.74)
+    local shown,issue=post
+    if not post and lead then shown,issue=G.Describe(t,R.db.week) end
+    local selfOwned=owner(post)
+    local header=panel
+    if post or lead then
+        header=R.Button(panel,"",0,0,520,103,function()
+            if lead then R.Go("roster",t.id) else signup(t,post) end
+        end,"row",lead and "Manage team" or "Sign up")
+    end
+    local landscape=R.Art(header,"Raid"..t.raid,0,0,520,103)
+    if header~=panel then header.hero,header.light=landscape,colors[t.raid] end
+    R.Art(header,"Shade",0,0,520,103)
+    R.Text(header,R.Title(t),18,38,481,32,21,C.light)
+    local caption=shown and shown.date.."   "..shown.time.."    ·    "..(post and post.leader or L("Not announced"))
+        or t.cap.." "..L("players")
+    R.Text(header,caption,19,70,480,25,13,colors[t.raid])
+    if shown then
+        R.Text(panel,shown.planned.."/"..t.cap.."   "..L("planned"),18,110,239,33,15,C.light)
+        R.Text(panel,shown.here.." "..L("present"),268,110,234,33,13,C.muted,"RIGHT")
+        occupancy(panel,shown)
+        needs(panel,t,shown,post and not selfOwned)
+    elseif lead then
+        R.Text(panel,issue,18,158,484,66,14,C.gold,"CENTER"):SetWordWrap(true)
+    else
+        local state=G.Mode()=="unknown" and "Checking guild access" or announced and "Not announced" or "No published raids yet."
+        R.Text(panel,state,18,171,484,40,17,C.light,"CENTER")
+        if G.dev then
+            R.Text(panel,"Waiting for a shared raid",18,224,484,32,13,C.muted,"CENTER")
+        else
+            R.Button(panel,"Retry sync",172,225,176,34,sync,"link")
+        end
+        return
+    end
+
+    R.Rule(panel,18,316,484,1,C.muted,.18)
     if lead then
-        if owner(post) then
-            local n=#inbox(t)
-            R.Button(panel,L("Signups").."   "..n,14,268,232,41,function() applications(t,post) end,"active")
+        if selfOwned then
+            R.Button(panel,L("Signups").."   "..#inbox(t),7,328,141,34,function() applications(t,post) end,"link")
         elseif post then
-            R.Button(panel,"My signup",14,268,232,41,function() signup(t,post) end,"active")
-        else R.Text(panel,"Ready to share",15,268,230,41,15,C.green) end
-        R.Button(panel,"Manage team",255,268,240,41,function() R.Go("roster",t.id) end)
-        R.Button(panel,post and "Update board" or "Publish",14,319,481,43,function() publish(t,post) end,"gold")
+            R.Button(panel,"My signup",7,328,141,34,function() signup(t,post) end,"link")
+        elseif shown then
+            R.Text(panel,"Ready to share",18,328,129,34,13,C.muted)
+        end
+        R.Button(panel,"Manage team",151,328,164,34,function() R.Go("roster",t.id) end,"link")
+        R.Button(panel,post and "Update board" or "Publish",321,328,181,34,function() publish(t,post) end,"gold")
     elseif post then
         local e=mine(t,post)
         local label=e and L(e.preference).."   ·   "..L(e.status) or L("Choose your placement")
         if e and (e.status=="Core" or e.status=="Bench") then label=L("Your status").."   ·   "..L(e.status) end
         if e and e.status=="Withdrawn" then label=L("Withdrawn").."  ·  "..L("The leader reviews your seat after withdrawal.") end
-        R.Text(panel,label,16,271,472,34,17,C.green,"CENTER")
-        R.Button(panel,e and "My signup" or "Sign up",14,318,482,43,function() signup(t,post) end,"gold")
+        R.Text(panel,label,18,320,291,50,13,e and C.green or C.muted):SetWordWrap(true)
+        R.Button(panel,e and "My signup" or "Sign up",321,328,181,34,function() signup(t,post) end,"gold")
     end
 end
+
 function R.views.community(p,t)
-    R.Text(p,"Team",12,0,202,26,15,C.gold)
-    R.Text(p,"Server time",215,0,133,26,15,C.gold)
-    R.Text(p,"Open seats",350,0,153,26,15,C.gold,"RIGHT")
-    local post=board(t)
+    local teams=R.GetWeek(R.db.week).teams
+    local posts,announced={},false
+    for id,team in ipairs(teams) do
+        posts[id]=board(team)
+        if posts[id] then announced=true end
+    end
+    local post=posts[t.id]
     local lead=canLead(t.id)
-    for id,team in ipairs(R.GetWeek(R.db.week).teams) do
-        local v=board(team)
+    R.Text(p,"Team",12,0,107,24,12,C.muted)
+    if announced then
+        R.Text(p,"Server time",122,0,136,24,12,C.muted)
+        R.Text(p,"Planned",262,0,97,24,12,C.muted,"RIGHT")
+        R.Text(p,"Open seats",367,0,111,24,12,C.muted,"RIGHT")
+    else
+        R.Text(p,"Not announced",122,0,356,24,12,C.muted,"RIGHT")
+    end
+    local y=24
+    local raid
+    for id,team in ipairs(teams) do
+        local v=posts[id]
         local selected=id==t.id
-        local row=R.Button(p,"",0,30+(id-1)*49,513,46,function() R.Go("community",id) end,selected and "active" or "quiet",R.Title(team))
+        if raid~=team.raid then
+            raid=team.raid
+            R.Text(p,R.raids[raid],11,y,156,32,15,colors[raid])
+            R.Rule(p,172,y+16,205,1,colors[raid],.24)
+            R.Text(p,team.cap.." "..L("players"),386,y,92,32,12,C.muted,"RIGHT")
+            y=y+32
+        end
+        local row=R.Button(p,"",0,y,500,35,function() R.Go("community",id) end,selected and "current" or "row",R.Title(team))
         row.light=colors[team.raid]
-        R.Text(row,R.Title(team),12,1,198,43,17,selected and C.green or colors[team.raid])
+        R.Text(row,L("Team").."   "..team.letter,22,0,98,35,14,selected and C.green or C.light)
         if v then
-            R.Text(row,v.date:sub(6).."  "..v.time,215,1,135,43,15,C.light)
             local n=v.cap-v.planned
             local label=n==0 and L("Full") or n.." "..L("open")
             if n==1 and L("open")=="libres" then label="1 libre" end
-            R.Text(row,label,349,1,151,43,16,n==0 and C.green or C.gold,"RIGHT")
-        else R.Text(row,"Not announced",215,1,284,43,15,C.muted,"RIGHT") end
-    end
-    details(p,t,post,lead)
-    if G.dev then R.Text(p,"No messages leave this preview.",4,392,994,40,16,C.gold)
-    else
-        R.Button(p,"Retry sync",0,388,196,42,function()
-            G.Refresh()
-            if not G.RequestSync() then R.Toast("No active guild roster.") end
-        end)
-        if not R.db.settings.noReferrals and G.Mode()=="guild" then
-            R.Button(p,"Dungeon referrals",203,388,310,42,G.CheckReferral,G.PendingReferral() and "gold" or nil)
+            R.Text(row,v.date:sub(6).."   "..v.time,122,0,136,35,13,C.light)
+            R.Text(row,label,367,0,111,35,13,n==0 and C.green or C.gold,"RIGHT")
+            R.Text(row,v.planned.."/"..v.cap,262,0,97,35,13,C.light,"RIGHT")
+        elseif announced then
+            R.Text(row,"—",122,0,136,35,13,C.muted)
+            R.Text(row,"Not announced",262,0,216,35,13,C.muted,"RIGHT")
+        else
+            -- With no posted dates, show the format without implying any vacancies.
+            local groups=team.cap/5
+            for i=1,groups do R.Rule(row,482-(groups-i+1)*22,16,18,3,colors[raid],selected and .65 or .23) end
+            if canLead(id) then R.Text(row,"Leader",122,0,140,35,13,C.muted) end
         end
-        if G.lastError then R.Text(p,G.lastError,531,388,509,42,15,C.red)
-        elseif lead then R.Text(p,"Update the board after changing your plan.",532,388,508,42,15,C.muted)
-        elseif post then R.Text(p,"Only your character and signup go to the raid leader.",530,388,506,42,15,C.muted) end
+        if selected then R.Text(row,">",481,0,17,35,14,C.green,"CENTER") end
+        y=y+36
+    end
+    details(p,t,post,lead,announced)
+    R.Rule(p,0,384,1040,1,C.muted,.17)
+    if G.dev then
+        R.Text(p,"No messages leave this preview.",10,387,1024,32,13,C.muted)
+    else
+        local left=0
+        if post or lead then
+            R.Button(p,"Retry sync",0,388,157,30,sync,"link")
+            left=165
+        end
+        if not R.db.settings.noReferrals and G.Mode()=="guild" then
+            R.Button(p,"Dungeon referrals",left,388,225,30,G.CheckReferral,G.PendingReferral() and "active" or "link")
+        end
+        local hint=G.lastError or lead and "Update the board after changing your plan." or post and "Only your character and signup go to the raid leader."
+        if hint then R.Text(p,hint,401,387,633,32,13,G.lastError and C.red or C.muted,"RIGHT") end
     end
 end

@@ -89,6 +89,8 @@ local function bounds(p,x,y,w,height)
 end
 function R.Text(p, label, x, y, w, height) bounds(p,x,y,w,height) end
 function R.Panel(p,x,y,w,height) bounds(p,x,y,w,height) return frame(w,height,p) end
+R.Rule=R.Panel
+function R.Art(p,_,x,y,w,h) return R.Panel(p,x,y,w,h) end
 function R.Button(p, text, x, y, w, height, callback)
     bounds(p,x,y,w,height)
     local b = {text=text, onClick=callback, label={SetText=function() end}}

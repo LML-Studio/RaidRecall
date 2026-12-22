@@ -224,7 +224,7 @@ function A.Snapshot()
     if #list > 0 then return table.concat(list, "\n"), missing end
 end
 
-local moving, undo, page, owner, mode
+local moving, undo, page, owner, mode, selected
 function R.CancelRosterMove() moving = nil end
 local function paragraph(p, text, x, y, width, height, size, color)
     local f = R.Text(p, text, x, y, width, height, size, color)
@@ -271,7 +271,7 @@ local function exchange(ref, index, expected)
     local restore=previous and previous.state=="Assigned" and previous
     t.seats[index], t.draft[index] = s, nil
     R.UpdateAssignments(t)
-    moving = nil
+    moving, selected = nil, nil
     undo = { ref = ref, index = index, expected = expected, count = #t.bench, draft=draft, date=t.date, time=t.time }
     if restore then undo.assignment=restore undo.at=restore.at end
     R.Changed()
@@ -293,6 +293,7 @@ local function revert(t)
         row.state="Assigned"
     end
     R.UpdateAssignments(t)
+    selected = nil
     finish("Move undone")
 end
 local function moveTo(t, index)
@@ -389,18 +390,18 @@ end
 attendance = function(ref)
     local t, s = ref.team, ref.value
     local reserve = ref.kind == "bench"
-    R.Modal("Attendance", 562, 235, function(p)
-        R.Text(p, R.Raw(s.name), 0, 0, 332, 32, 18, R.C.light)
-        R.Text(p, status(t, s), 340, 0, 222, 32, 15, R.C.gold, "RIGHT")
+    R.Modal("Attendance", 562, 191, function(p)
+        R.Text(p, R.Raw(s.name), 0, 0, 332, 28, 16, R.C.light)
+        R.Text(p, status(t, s), 340, 0, 222, 28, 14, R.C.green, "RIGHT")
         local options = reserve and { "Available", "Volunteered", "Rotation", "Partial", "Absent", "Unknown" }
             or { "Present", "Late", "Partial", "Left early", "Absent", "Unknown" }
         for i, choice in ipairs(options) do
-            R.Button(p, choice, (i - 1) % 3 * 190, 44 + math.floor((i - 1) / 3) * 48, 181, 42,
-                function() mark(ref, choice) end, status(t, s) == choice and "active" or nil)
+            R.Button(p, choice, (i - 1) % 3 * 190, 39 + math.floor((i - 1) / 3) * 39, 181, 33,
+                function() mark(ref, choice) end, status(t, s) == choice and "tabOn" or choice == "Absent" and "danger" or nil)
         end
         local note = reserve and "Rotation means available but asked to sit out. Only that decision earns priority."
             or "Absent reopens the seat. Unknown clears the check-in and keeps the seat."
-        paragraph(p, note, 0, 150, 562, 72, 15, R.C.muted)
+        paragraph(p, note, 0, 125, 562, 60, 13, R.C.muted)
     end)
 end
 
@@ -408,28 +409,29 @@ editor = function(t, kind, i)
     local ref, reserve = slotRef(t, kind, i), kind == "bench"
     local s = ref.value or {}
     local title = reserve and R.L("Bench") or (R.L("Seat") .. " " .. i)
-    R.Modal(title .. "  ·  " .. R.Title(t), 644, 375, function(p)
+    local footer = filled(s) and 238 or reserve and 157 or 200
+    R.Modal(title .. "  ·  " .. R.Title(t), 644, footer + 75, function(p)
         local role, guest, picks = s.role, s.guest, {}
-        local name = R.Input(p, s.name or "", 0, 4, 442, 40, "Full character name")
+        local name = R.Input(p, s.name or "", 0, 4, 442, 33, "Full character name")
         local function guestText() return guest and "Guest PUG" or "Guild member" end
-        R.Button(p, guestText(), 452, 4, 192, 40, function(b)
+        R.Button(p, guestText(), 452, 4, 192, 33, function(b)
             guest = not guest
             b.label:SetText(R.L(guestText()))
-        end, nil, "Click to switch between a guild member and a guest.")
+        end, "link", "Click to switch between a guild member and a guest.")
         local function showChoice()
             for k, r in ipairs(roles) do
                 picks[k].label:SetText((role == r and "|cff" .. R.C.gold .. "> " or "") .. R.L(r) .. (role == r and "|r" or ""))
             end
         end
         for k, r in ipairs(roles) do
-            picks[k] = R.Button(p, r, (k - 1) * 130, 58, 124, 39, function()
+            picks[k] = R.Button(p, r, (k - 1) * 130, 48, 124, 30, function()
                 if role == r then role = nil else role = r end
                 showChoice()
-            end, nil, "Click again to clear the role.")
+            end, "tab", "Click again to clear the role.")
         end
         showChoice()
-        local class = R.Input(p, s.class or "", 0, 111, 310, 39, "Class")
-        local spec = R.Input(p, s.spec or "", 320, 111, 324, 39, "Specialization")
+        local class = R.Input(p, s.class or "", 0, 90, 310, 33, "Class")
+        local spec = R.Input(p, s.spec or "", 320, 90, 324, 33, "Specialization")
         local function save(recruit)
             if not valid(ref) then return stale() end
             local raw = name:GetText()
@@ -464,20 +466,20 @@ editor = function(t, kind, i)
             if recruit then R.seat = i R.Go("recruit", t.id) end
         end
         if filled(s) then
-            R.Text(p, "Actions below use the saved player. Save edits first.", 0, 161, 644, 32, 14, R.C.muted)
-            R.Button(p, status(t, s), 0, 203, 154, 41, function() attendance(ref) end, nil, "Review attendance")
-            R.Button(p, "Move / swap", 164, 203, 154, 41, function() beginMove(ref) end)
+            R.Text(p, "Actions below use the saved player. Save edits first.", 0, 134, 644, 26, 13, R.C.muted)
+            R.Button(p, status(t, s), 0, 170, 154, 33, function() attendance(ref) end, "link", "Review attendance")
+            R.Button(p, "Move / swap", 164, 170, 154, 33, function() beginMove(ref) end, "link")
             if not reserve then
-                R.Button(p, "To bench", 328, 203, 154, 41, function()
+                R.Button(p, "To bench", 328, 170, 154, 33, function()
                     if not valid(ref) then return stale() end
                     if #t.bench >= maxBench then R.Toast("Bench full") return end
                     if s.here then R.Toast("Checked in. Review attendance first.") return end
                     if not R.Assign(t, i, nil) then return stale() end
                     t.bench[#t.bench + 1] = s
                     finish("Moved to bench")
-                end)
+                end, "link")
             end
-            R.Button(p, "Remove", 492, 203, 152, 41, function()
+            R.Button(p, "Remove", 492, 170, 152, 33, function()
                 R.Confirm("Remove from plan?", s.name .. "\n" .. R.L("Recorded attendance will stay in history."), "Remove", function()
                     if not valid(ref) then return stale() end
                     if reserve then table.remove(t.bench, i) elseif not R.Assign(t, i, nil) then return stale() end
@@ -485,7 +487,7 @@ editor = function(t, kind, i)
                 end)
             end, "danger")
             if R.InvitePlayer then
-                R.Button(p, "Review invite", 0, 321, 212, 43, function()
+                R.Button(p, "Review invite", 0, footer + 36, 190, 33, function()
                     if not valid(ref) then return stale() end
                     local n, c, sp = name:GetText(), class:GetText(), spec:GetText()
                     if not R.Safe(n) or not R.Safe(c) or not R.Safe(sp) or n ~= s.name or role ~= s.role
@@ -494,20 +496,21 @@ editor = function(t, kind, i)
                         return
                     end
                     R.InvitePlayer(t, s.name)
-                end, nil, "Review a live group invitation for this player.")
+                end, "link", "Review a live group invitation for this player.")
             end
         elseif not reserve then
-            paragraph(p, "Leave the name empty to save a role, class or specialization for recruitment.", 0, 165, 644, 50, 15, R.C.muted)
-            R.Button(p, "Save & recruit", 0, 321, 212, 43, function() save(true) end)
+            paragraph(p, "Leave the name empty to save a role, class or specialization for recruitment.", 0, 138, 644, 47, 13, R.C.muted)
+            R.Button(p, "Save & recruit", 0, footer + 36, 190, 33, function() save(true) end, "link")
         end
-        R.Text(p, "Saving the plan does not change the live group.", 0, 265, 644, 36, 14, R.C.muted)
-        R.Button(p, "Save", 444, 321, 200, 43, function() save(false) end, "gold")
+        R.Rule(p, 0, footer - 10, 644, 1, R.C.blue, .22)
+        R.Text(p, "Saving the plan does not change the live group.", 0, footer, 644, 25, 13, R.C.muted)
+        R.Button(p, "Save", 483, footer + 36, 161, 33, function() save(false) end, "gold")
         if not filled(s) then name:SetFocus() end
     end)
 end
 
 local function benchPage(t, view)
-    owner, mode, page = t, view, 1
+    owner, mode, page, selected = t, view, 1, nil
     R.Go("bench", t.id)
 end
 local function roleSummary(t)
@@ -534,24 +537,28 @@ end
 local function toolbar(p, t)
     if moving and not valid(moving) then moving = nil end
     if moving then
-        R.Text(p, R.Raw(moving.value.name), 0, 1, 350, 34, 18, R.C.gold)
-        R.Text(p, "Choose a seat to move or swap. Live group stays unchanged.", 355, 1, 540, 34, 14, R.C.light)
-        R.Button(p, "Cancel", 905, 1, 133, 35, function() moving = nil R.Render() end)
+        R.Text(p, R.Raw(moving.value.name), 8, 0, 342, 31, 16, R.C.gold)
+        R.Text(p, "Choose a seat to move or swap. Live group stays unchanged.", 355, 0, 540, 31, 13, R.C.light)
+        R.Button(p, "Cancel", 905, 0, 133, 31, function() moving = nil R.Render() end, "link")
         return
     end
-    R.Text(p, roleSummary(t), 0, 0, 178, 36, 15, R.C.light)
-    R.Button(p, "Paste list", 180, 0, 131, 36, function() paste(t) end, "gold", "Preview names from your sign-up sheet.")
-    R.Button(p, "Read group", 317, 0, 135, 36, function()
+    local n, here = R.Count(t)
+    R.Text(p, roleSummary(t), 8, 0, 190, 31, 14, R.C.light)
+    R.Text(p, n .. " / " .. t.cap .. "  " .. R.L("planned") .. "    ·    " .. here .. "  " .. R.L("present"),
+        206, 0, 322, 31, 13, R.C.muted)
+    R.Button(p, "Paste list", 561, 0, 133, 31, function() paste(t) end, n == 0 and "gold" or "link", "Preview names from your sign-up sheet.")
+    R.Button(p, "Read group", 698, 0, 141, 31, function()
         local text, missing = A.Snapshot()
         if text then preview(t, text, 1, missing) else R.Toast("Join a group outside combat or paste a list.") end
-    end, nil, "Read a snapshot of the current group. No invites or check-ins.")
-    R.Button(p, "Next check-in", 458, 0, 149, 36, function() nextCheck(t) end)
-    R.Button(p, R.L("Bench") .. "  " .. #t.bench, 613, 0, 139, 36, function() benchPage(t, "bench") end)
-    R.Button(p, "History", 758, 0, 130, 36, function() benchPage(t, "history") end)
+    end, "link", "Read a snapshot of the current group. No invites or check-ins.")
+    R.Rule(p, 853, 7, 1, 17, R.C.blue, .26)
+    R.Button(p, "Next check-in", 869, 0, 166, 31, function() nextCheck(t) end, n > here and "gold" or "link")
+    R.Button(p, R.L("Bench") .. "  " .. #t.bench, 2, 387, 122, 30, function() benchPage(t, "bench") end, "link")
+    R.Button(p, "History", 128, 387, 115, 30, function() benchPage(t, "history") end, "link")
     if undo and undo.ref.team == t then
-        R.Button(p, "Undo move", 894, 0, 144, 36, function() revert(t) end, "active")
+        R.Button(p, "Undo move", 891, 387, 144, 30, function() revert(t) end, "active")
     else
-        R.Button(p, "How to plan", 894, 0, 144, 36, function()
+        R.Button(p, "How to plan", 891, 387, 144, 30, function()
             R.Modal("Plan the night", 572, 255, function(m)
                 paragraph(m, "Select a seat to add a player or save an open role. Paste a list to fill many seats at once.", 0, 0, 572, 58, 16, R.C.light)
                 paragraph(m, "Drag a player onto a second seat or choose Move / swap. This only edits your plan.", 0, 68, 572, 58, 16, R.C.light)
@@ -592,7 +599,7 @@ local function seatButton(p, t, index, buttons, x, y, width, height)
     local title = full and s.name or R.Label(s)
     local label = full and (colored(role) .. "  " .. title) or ("+  " .. title)
     local tip = R.L("Seat") .. " " .. index .. "  ·  " .. named(s)
-    local style
+    local style = "row"
     if full then
         local details = R.Label(s)
         if details == R.L("Open seat") then details = R.L("Role not set") end
@@ -600,50 +607,82 @@ local function seatButton(p, t, index, buttons, x, y, width, height)
         tip = tip .. "\n" .. details .. "  ·  " .. R.L(status(t, s))
             .. "\n" .. R.L("Click to edit. Drag to move or swap.")
     else
-        style = s and (s.class or role or s.spec) and "active" or "quiet"
+        if s and (s.class or role or s.spec) then R.Rule(p, x, y + 5, 2, height - 10, R.C.gold, .9) end
         tip = tip .. "\n" .. R.L("Assign a player or set an open role.")
     end
     if moving then
         tip = moving.value.name .. "  >  " .. title
-        style = moving.kind == "seat" and moving.index == index and "active" or nil
+        style = moving.kind == "seat" and moving.index == index and "current" or "row"
     end
     local check = full and not moving
     local button = R.Button(p, R.Raw(label), x, y, width - (check and 39 or 0), height, function()
         if not valid(ref) then return stale() end
         if moving then moveTo(t, index) else editor(t, "seat", index) end
     end, style, tip)
+    if not full and button.label.SetTextColor then
+        if s and (s.class or role or s.spec) then button.label:SetTextColor(1, .85, .57)
+        else button.label:SetTextColor(.62, .72, .81) end
+    end
     buttons[index] = button
     if check then
         dragSource(button, ref, buttons)
-        R.Button(p, s.here and "In" or "+", x + width - 36, y, 36, height, function()
+        local attendanceButton = R.Button(p, s.here and "In" or "+", x + width - 36, y, 36, height, function()
             if s.here then attendance(ref) else mark(ref, "Present") end
-        end, s.here and "active" or nil, s.here and "Review attendance" or "Check in this player")
+        end, s.here and "link" or "quiet", s.here and "Review attendance" or "Check in this player")
+        if s.here and attendanceButton.label.SetTextColor then attendanceButton.label:SetTextColor(.47,.90,.80) end
     end
 end
+
+-- The five strokes read in seating order. Teal means checked in, blue planned,
+-- gold a specified vacancy. The adjacent count also works without colour.
+local function groupHeading(p, t, first, x, y, width)
+    local planned = 0
+    for j = 0, 4 do
+        local s = t.seats[first+j]
+        local fill, alpha = R.C.muted, .2
+        if filled(s) then
+            planned = planned + 1
+            fill, alpha = s.here and R.C.green or R.C.blue, s.here and 1 or .65
+        elseif s and (s.role or s.class or s.spec) then
+            fill, alpha = R.C.gold, .9
+        end
+        R.Rule(p, x + width - 118 + j * 14, y + 12, 11, 3, fill, alpha)
+    end
+    R.Text(p, R.L("Group") .. "  " .. (1 + (first - 1) / 5), x + 10, y, width - 130, 26, 14, R.C.light)
+    R.Text(p, planned .. "/5", x + width - 45, y, 36, 26, 12, planned == 5 and R.C.green or R.C.muted, "RIGHT")
+    R.Rule(p, x + 8, y + 26, width - 16, 1, R.C.blue, .16)
+end
+
 function R.views.roster(p, t)
     toolbar(p, t)
     local buttons, columns = {}, t.cap == 10 and 2 or 4
     local stride, tall = 1040 / columns, t.cap < 40
-    local pitch = tall and 43 or 32
-    for i = 1, t.cap do
-        local group, j = math.floor((i - 1) / 5), (i - 1) % 5
-        local x = (group % columns) * stride + 2
-        local y = 39 + math.floor(group / columns) * 189
-        if j == 0 then
-            R.Text(p, R.L("Group") .. "  " .. (group + 1), x + 2, y, stride - 9, 23, 14, R.C.gold)
+    local pitch = tall and 37 or 28
+    local width = stride - 10
+    for group = 0, t.cap / 5 - 1 do
+        local x = (group % columns) * stride + 5
+        local y = 38 + math.floor(group / columns) * 176
+        local first = group * 5 + 1
+        local block = R.Panel(p, x, y, width, 29 + pitch * 5, "132e42", .46)
+        groupHeading(block, t, first, 0, 0, width)
+        for j = 0, 4 do
+            local top = 29 + j * pitch
+            if j % 2 == 0 then R.Rule(block, 0, top, width, pitch, R.C.blue, .045) end
+            seatButton(block, t, first + j, buttons, 0, top, width, pitch - 1)
         end
-        seatButton(p, t, i, buttons, x, y + 25 + j * pitch, stride - 6, pitch - 3)
     end
     if tall then
         local n, here, open = R.Count(t)
-        local foot = R.Panel(p, 2, 292, 1032, 118, "122B3E", 0.79)
-        R.Text(foot, n .. " / " .. t.cap .. "  " .. R.L("planned") .. "     " .. here .. "  " .. R.L("present")
-            .. "     " .. open .. "  " .. R.L("open"), 17, 10, 664, 34, 18, R.C.light)
+        local foot = R.Panel(p, 5, 269, 1030, 102, "122B3E", .28)
+        R.Text(foot, open .. "  " .. R.L("open"), 16, 13, 720, 25, 14, open > 0 and R.C.gold or R.C.green)
+        R.Rule(foot, 16, 45, 715, 3, R.C.blue, .13)
+        if n > 0 then R.Rule(foot, 16, 45, 715 * n / t.cap, 3, R.C.blue, .5) end
+        if here > 0 then R.Rule(foot, 16, 45, 715 * here / t.cap, 3, R.C.green, 1) end
         R.Text(foot, n == 0 and "Choose an open seat or paste names to start the plan."
-            or "Drag to move or swap. Use + to check in. Live groups stay unchanged.", 17, 52, 695, 42, 15, R.C.muted)
+            or "Drag to move or swap. Use + to check in. Live groups stay unchanged.", 16, 56, 756, 28, 13, R.C.muted)
         if open > 0 then
-            R.Button(foot, "Recruitment", 758, 32, 250, 46, function() R.Go("recruit", t.id) end, "gold")
-        else R.Button(foot, "Review bench", 758, 32, 250, 46, function() benchPage(t, "bench") end, "gold") end
+            R.Button(foot, "Recruitment", 812, 25, 202, 33, function() R.Go("recruit", t.id) end, n == here and n > 0 and "gold" or "link")
+        else R.Button(foot, "Review bench", 812, 25, 202, 33, function() benchPage(t, "bench") end, n == here and "gold" or "link") end
     end
 end
 
@@ -683,72 +722,104 @@ local function amend(t, entry)
         end)
 end
 local function historyRow(p, t, row, y)
-    R.Text(p, row.date, 10, y, 143, 37, 15, R.C.muted)
-    R.Text(p, R.Raw(colored(row.role) .. "   " .. row.name), 157, y, 326, 37, 16, R.C.light)
-    R.Text(p, row.class or row.role or "-", 494, y, 162, 37, 14, R.C.muted)
-    R.Text(p, row.status, 665, y, 181, 37, 15, played[row.status] and R.C.green or R.C.gold)
-    if row.date == t.date then R.Button(p, "Correct", 861, y, 168, 37, function() amend(t, row) end) end
+    R.Text(p, row.date, 10, y, 143, 34, 13, R.C.muted)
+    R.Text(p, R.Raw(colored(row.role) .. "   " .. row.name), 157, y, 326, 34, 14, R.C.light)
+    R.Text(p, row.class or row.role or "-", 494, y, 162, 34, 13, R.C.muted)
+    R.Text(p, row.status, 665, y, 181, 34, 13, played[row.status] and R.C.green or R.C.gold)
+    if row.date == t.date then R.Button(p, "Correct", 861, y, 168, 34, function() amend(t, row) end, "link") end
 end
-local function benchRow(p, t, i, y, suggested, to)
-    local ref = slotRef(t, "bench", i)
-    local s = ref.value
-    R.Button(p, R.Raw(colored(s.role) .. "   " .. s.name), 4, y, 266, 37, function()
-        editor(t, "bench", i)
-    end, suggested and "active" or nil, s.name .. "\n" .. R.Label(s))
+local function benchRow(p, t, i, y)
+    local ref, s = slotRef(t, "bench", i), t.bench[i]
+    R.Button(p, R.Raw(colored(s.role) .. "   " .. s.name), 0, y, 280, 34, function()
+        if not valid(ref) then return stale() end
+        selected = s
+        R.Render()
+    end, selected == s and "current" or "row", s.name .. "\n" .. R.Label(s))
     local credit = priority(t, s)
     local reason = credit and (R.L("Sat out") .. "  " .. credit) or R.Label(s)
     if reason == R.L("Open seat") then reason = R.L("Role not set") end
-    R.Text(p, reason, 281, y, 212, 37, 14, credit and R.C.gold or R.C.muted)
-    R.Button(p, status(t, s), 499, y, 168, 37, function() attendance(ref) end, nil, "Record the reason for sitting out.")
-    R.Button(p, "Pick a seat", 674, y, 161, 37, function() beginMove(ref) end)
+    R.Text(p, reason, 288, y, 216, 34, 13, credit and R.C.gold or R.C.muted)
+    R.Button(p, status(t, s), 510, y, 157, 34, function() attendance(ref) end, "link", "Record the reason for sitting out.")
+end
+local function benchDetail(p, t, i, suggested, to)
+    local ref, s = slotRef(t, "bench", i), t.bench[i]
+    local detail = R.Label(s)
+    if detail == R.L("Open seat") then detail = R.L("Role not set") end
+    local col = R.Panel(p, 685, 85, 350, 278, "15334A", .4)
+    R.Text(col, R.Raw(s.name), 16, 10, 318, 28, 17, R.C.light)
+    R.Text(col, detail, 16, 40, 318, 24, 13, R.C.muted)
+    R.Rule(col, 16, 73, 318, 1, R.C.blue, .21)
+    R.Text(col, "Attendance", 16, 81, 153, 30, 13, R.C.muted)
+    R.Button(col, status(t, s), 170, 81, 164, 30, function() attendance(ref) end, "link", "Record the reason for sitting out.")
     if suggested then
-        R.Button(p, R.L("Review") .. "  ·  " .. to, 842, y, 192, 37, function()
+        R.Text(col, R.L("Seat") .. " " .. to, 16, 119, 85, 30, 13, R.C.gold)
+        local dst = t.seats[to]
+        R.Text(col, R.Raw(filled(dst) and dst.name or R.Label(dst)), 106, 119, 228, 30, 14, R.C.light, "RIGHT")
+        R.Button(col, R.L("Review") .. "  ·  " .. to, 16, 171, 318, 34, function()
             if not valid(ref) then return stale() end
             local best, index = A.Suggest(t)
             if best ~= i or index ~= to then return stale() end
             moving = ref
             moveTo(t, to)
             moving = nil
-        end, "gold", R.L("Review before moving") .. "\n" .. named(t.seats[to]))
-    else R.Button(p, "Edit player", 842, y, 192, 37, function() editor(t, "bench", i) end, "quiet") end
+        end, "gold", R.L("Review before moving") .. "\n" .. named(dst))
+    end
+    R.Button(col, "Edit player", 16, 226, 146, 32, function()
+        if not valid(ref) then return stale() end
+        editor(t, "bench", i)
+    end, "link")
+    R.Button(col, "Pick a seat", 170, 226, 164, 32, function() beginMove(ref) end, suggested and "link" or "gold")
 end
 function R.views.bench(p, t)
     moving = nil
-    if owner ~= t then owner, page, mode = t, 1, "bench" end
+    if owner ~= t then owner, page, mode, selected = t, 1, "bench", nil end
     local history = mode == "history"
     local list = history and records(t) or t.bench
     local pages = math.max(1, math.ceil(#list / 7))
     page = math.min(page, pages)
-    R.Button(p, R.L("Bench") .. "  " .. #t.bench, 0, 1, 152, 37, function() benchPage(t, "bench") end, not history and "active" or nil)
-    R.Button(p, "History", 160, 1, 144, 37, function() benchPage(t, "history") end, history and "active" or nil)
-    R.Button(p, "Roster", 313, 1, 142, 37, function() R.Go("roster", t.id) end)
-    if not history then
-        R.Button(p, "Add reserve", 465, 1, 166, 37, function() editor(t, "bench", #t.bench + 1) end, "gold")
-        if undo and undo.ref.team == t then R.Button(p, "Undo move", 640, 1, 170, 37, function() revert(t) end) end
-    end
-    if pages > 1 then scroll(p, 883, 3, pages, page, function(n) page = n R.Render() end) end
     local best, to, credit = A.Suggest(t)
+    local start, last = 7 * (page - 1) + 1, math.min(7 * page, #list)
+    local chosen
+    if not history and #list > 0 then
+        for i = start, last do if list[i] == selected then chosen = i break end end
+        chosen = chosen or (best and best >= start and best <= last and best) or start
+        selected = list[chosen]
+    end
+    R.Button(p, R.L("Bench") .. "  " .. #t.bench, 0, 1, 133, 31, function() benchPage(t, "bench") end, history and "tab" or "tabOn")
+    R.Button(p, "History", 140, 1, 122, 31, function() benchPage(t, "history") end, history and "tabOn" or "tab")
+    R.Button(p, "Roster", 278, 1, 120, 31, function() R.Go("roster", t.id) end, "link")
+    if not history then
+        R.Button(p, "Add reserve", 866, 1, 169, 31, function() editor(t, "bench", #t.bench + 1) end, #list == 0 and "gold" or "link")
+        if undo and undo.ref.team == t then R.Button(p, "Undo move", 692, 1, 161, 31, function() revert(t) end, "active") end
+    end
+    if pages > 1 then scroll(p, 883, 378, pages, page, function(n) page = n selected = nil R.Render() end) end
+    if #list == 0 then
+        R.Text(p, history and "No attendance recorded yet" or "No reserves on this team", 0, 147, 1040, 35, 17, R.C.light, "CENTER")
+        R.Text(p, history and "Check in players on the roster or record a bench decision."
+            or "Add a reserve here or move a player from the roster.", 0, 185, 1040, 32, 14, R.C.muted, "CENTER")
+        return
+    end
     if history then
-        R.Text(p, "All recorded nights for this team. Select a week to correct its entries.", 3, 45, 1034, 34, 15, R.C.muted)
+        R.Text(p, "All recorded nights for this team. Select a week to correct its entries.", 8, 40, 1024, 29, 13, R.C.muted)
     elseif best then
         local why = credit and (R.L("Sat out") .. "  " .. credit) or R.L("First compatible reserve")
-        R.Text(p, R.Raw(why .. "   /   " .. t.bench[best].name .. "   >   " .. R.L("Seat") .. " " .. to), 4, 45, 782, 34, 16, R.C.gold)
-        if math.ceil(best / 7) ~= page then
-            R.Button(p, "View suggestion", 816, 46, 215, 32, function() page = math.ceil(best / 7) R.Render() end)
+        R.Text(p, R.Raw(why .. "   /   " .. t.bench[best].name .. "   >   " .. R.L("Seat") .. " " .. to), 8, 40, 782, 29, 14, R.C.gold)
+        if chosen ~= best then
+            R.Button(p, "View suggestion", 829, 40, 206, 29, function() page = math.ceil(best / 7) selected = nil R.Render() end, "link")
         end
-    else R.Text(p, "No matching opening or unchecked player of the same role.", 3, 45, 1034, 34, 15, R.C.muted) end
-    if #list == 0 then
-        R.Text(p, history and "No attendance recorded yet" or "No reserves on this team", 0, 147, 1040, 42, 20, R.C.light, "CENTER")
-        R.Text(p, history and "Check in players on the roster or record a bench decision."
-            or "Add a reserve here or move a player from the roster.", 0, 189, 1040, 46, 15, R.C.muted, "CENTER")
+    else R.Text(p, "No matching opening or unchecked player of the same role.", 8, 40, 1024, 29, 13, R.C.muted) end
+    local columns = history and {{"Server time",10,143},{"Player",157,326},{"Class",494,162},{"Attendance",665,181}}
+        or {{"Player",10,268},{"Role",288,216},{"Attendance",510,157,"CENTER"}}
+    for _, c in ipairs(columns) do R.Text(p, c[1], c[2], 79, c[3], 26, 12, R.C.muted, c[4]) end
+    local width = history and 1035 or 667
+    R.Rule(p, 4, 105, width - 4, 1, R.C.blue, .23)
+    for i = start, last do
+        local y = 110 + (i - start) * 36
+        local row = R.Panel(p, 0, y, width, 34, "1B3B51", i % 2 == 1 and .40 or .11)
+        if history then historyRow(row, t, list[i], 0) else benchRow(row, t, i, 0) end
     end
-    for j = 1, 7 do
-        local i, y = 7 * (page - 1) + j, 86 + (j - 1) * 42
-        if not list[i] then break end
-        local row = R.Panel(p, 0, y, 1038, 37, "15334A", j % 2 == 1 and 0.54 or 0.16)
-        if history then historyRow(row, t, list[i], 0) else benchRow(row, t, i, 0, i == best, to) end
-    end
+    if chosen then benchDetail(p, t, chosen, chosen == best, to) end
     R.Text(p, history and "Only confirmed participation counts as attendance. Unknown clears the record."
         or "Rotation gives priority until the next run played. Volunteering and moving seats give no credit.",
-        3, 384, 1032, 32, 14, R.C.muted)
+        8, 378, 862, 32, 13, R.C.muted)
 end

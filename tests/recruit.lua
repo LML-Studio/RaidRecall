@@ -23,6 +23,8 @@ function R.Panel(p,x,y,w,h)
     bounds(p,x,y,w,h)
     return frame(w,h)
 end
+R.Rule=R.Panel
+function R.Art(p,_,x,y,w,h) return R.Panel(p,x,y,w,h) end
 function R.Text(p,s,x,y,w,h)
     bounds(p,x,y,w,h)
     p.text[s]=true

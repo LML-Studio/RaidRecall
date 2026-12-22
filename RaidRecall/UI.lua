@@ -1,5 +1,5 @@
 local _, R = ...
-local C = {gold="ffda92",ink="101823",muted="b6cbdc",light="fff4db",green="79e5cd",red="ffa18c",blue="86cdf8"}
+local C = {gold="ffda92",ink="0b1723",muted="9fb5c6",light="f2f2e9",green="7ee3cd",red="ffa18c",blue="86cdf8"}
 R.C = C
 local function rgb(c)
     return tonumber(c:sub(1,2),16)/255,tonumber(c:sub(3,4),16)/255,tonumber(c:sub(5,6),16)/255
@@ -27,8 +27,8 @@ local function label(p)
     local f=p:CreateFontString(nil,"OVERLAY","GameFontNormal")
     f:SetJustifyV("MIDDLE")
     f:SetWordWrap(false)
-    f:SetShadowOffset(1,-1)
-    f:SetShadowColor(0,0,0,.72)
+    f:SetShadowOffset(0,-1)
+    f:SetShadowColor(0,0,0,.45)
     return f
 end
 local function fit(f,txt,size,c,w)
@@ -61,6 +61,10 @@ local function endHover(b)
     b.under:Hide()
     b.pressed:Hide()
     if b.hero then b.hero:SetAlpha(1) end
+    if b.hoverLabel then
+        b.hoverLabel:SetTextColor(rgb(b.idleColor))
+        b.hoverLabel=nil
+    end
     if b.ownsTip and GameTooltip and GameTooltip:IsOwned(b) then GameTooltip:Hide() end
     b.ownsTip=nil
 end
@@ -88,7 +92,7 @@ function R.Clear(p)
                 v:ClearFocus()
                 v:SetText("")
             end
-            if kind~="text" and kind~="texture" then R.Clear(v) end
+            if kind~="text" and kind~="texture" and kind~="rule" then R.Clear(v) end
             v:Hide()
         end
         group.n=0
@@ -111,6 +115,13 @@ function R.Art(p,file,x,y,w,h,c,alpha)
     t:SetTexture(R.media..file..".tga")
     position(t,p,x,y,w,h)
     tint(t,c or "ffffff",alpha)
+    return t
+end
+function R.Rule(p,x,y,w,h,c,a)
+    local t=take(p,"rule",function(parent) return parent:CreateTexture(nil,"BORDER",nil,-1) end)
+    position(t,p,x,y,w,h)
+    local r,g,b=rgb(c or C.muted)
+    t:SetColorTexture(r,g,b,a or 1)
     return t
 end
 function R.Panel(p,x,y,w,h,c,a)
@@ -152,11 +163,11 @@ local function follow(b,dt)
     local a=moving and math.min(1,.3+b.life*8) or 1
     local pulse=moving and math.sin(b.life*4) or 0
     position(b.glow,b,math.min(w-radius,math.max(0,x-radius/2)),math.min(h-extent,math.max(0,y-extent/2)),radius,extent)
-    b.glow:SetAlpha((.34+.055*pulse)*a)
+    b.glow:SetAlpha(((b.hero and .31 or .17)+.035*pulse)*a)
     local sweep=math.max(0,math.min(w-12,x-6))
     position(b.spark,b,sweep,h-8,12,12)
     b.spark:SetAlpha(.82+.16*pulse)
-    b.edge:SetAlpha(a*.95)
+    b.edge:SetAlpha(a*(b.hero and .95 or .70))
     if b.hero then
         b.hero:SetAlpha(.94+.055*pulse)
         if moving then
@@ -184,6 +195,10 @@ end
 local function enter(b)
     if b.resizing then return end
     b.life,b.elapsed=0,0
+    if b.style=="tab" or b.style=="link" or b.style=="quiet" then
+        b.hoverLabel=b.label
+        b.label:SetTextColor(rgb(C.light))
+    end
     b.under:Show()
     b.glow:Show()
     b.edge:Show()
@@ -199,15 +214,18 @@ local function enter(b)
 end
 local function makeButton(p)
     local b=CreateFrame("Button",nil,p)
+    b.wash=b:CreateTexture(nil,"BACKGROUND",nil,-1)
+    b.wash:SetAllPoints()
+    b.mark=b:CreateTexture(nil,"BORDER")
     b.base=art(b,"BACKGROUND","Tab")
     b.base:SetAllPoints()
     b.under=art(b,"BORDER","Tab")
     b.under:SetAllPoints()
-    tint(b.under,C.gold,.15)
+    tint(b.under,C.green,.10)
     b.glow=art(b,"ARTWORK","Gleam")
     b.glow:SetBlendMode("ADD")
     b.edge=b:CreateTexture(nil,"ARTWORK")
-    b.edge:SetColorTexture(1,.79,.4,1)
+    b.edge:SetColorTexture(.5,.94,.85,1)
     b.spark=art(b,"OVERLAY","Spark")
     tint(b.spark,C.gold)
     b.pressed=art(b,"BORDER","Tab")
@@ -223,20 +241,44 @@ local function makeButton(p)
     endHover(b)
     return b
 end
-local tones={gold="ffd384",active="356477",selected="8fe9d7",quiet="102535",danger="732f38"}
+-- A full button silhouette is reserved for the next action.
+-- Reset every property on reuse: a roster row can later become a tab.
 function R.Button(p,text,x,y,w,h,fn,style,tip)
     local b=take(p,"button",makeButton)
     position(b,p,x,y,w,h)
     b.light=nil
-    position(b.label,b,3,0,w-6,h)
-    position(b.edge,b,3,h-2,w-6,2)
-    local primary=style=="gold" or style=="selected"
+    b.style=style
+    local row=style=="row" or style=="current"
+    local tab=style=="tab" or style=="tabOn"
+    local active=style=="active" or style=="selected" or style=="tabOn" or style=="current"
+    local primary=style=="gold"
+    local inset=row and 10 or 4
+    b.label:SetJustifyH(row and "LEFT" or "CENTER")
+    position(b.label,b,inset,0,math.max(1,w-inset*2),h)
+    position(b.edge,b,3,h-2,w-6,1)
     local s=R.L(text)
     b:Enable()
     b:RegisterForClicks("LeftButtonUp")
-    b.label:SetShadowColor(0,0,0,primary and 0 or .7)
-    fit(b.label,s,h>=37 and 16 or 14,primary and C.ink or style=="active" and C.gold or C.light,w-8)
-    tint(b.base,tones[style] or "2b465c",style=="quiet" and .15 or .98)
+    b.label:SetShadowColor(0,0,0,primary and 0 or .4)
+    local color=primary and C.ink or style=="danger" and C.red or active and C.green
+        or style=="link" and C.blue or (style=="quiet" or tab) and C.muted or C.light
+    b.idleColor=color
+    fit(b.label,s,primary and 14 or h<=23 and 12 or 13,color,w-inset*2)
+    b.base:SetShown(primary)
+    if primary then tint(b.base,"ffcf76",.97) end
+    local wash=style=="current" and .10 or style=="selected" and .13 or style=="active" and .08
+        or (not style and s~="") and .075 or style=="danger" and .05 or 0
+    b.wash:SetShown(wash>0)
+    if wash>0 then
+        local r,g,blue=rgb(active and C.green or style=="danger" and C.red or C.blue)
+        b.wash:SetColorTexture(r,g,blue,wash)
+    end
+    b.mark:SetShown(active)
+    if active then
+        if style=="current" then position(b.mark,b,0,3,2,h-6)
+        else position(b.mark,b,tab and 7 or 1,h-2,w-(tab and 14 or 2),2) end
+        b.mark:SetColorTexture(.39,.86,.76,style=="active" and .52 or .95)
+    end
     tint(b.glow,primary and "ffd676" or "89e9fa")
     b.tip=tip and R.L(tip) or (b.label.IsTruncated and b.label:IsTruncated() and s or nil)
     b:SetScript("OnClick",function(self,which)
@@ -252,7 +294,7 @@ local function makeInput(p)
     e:SetAutoFocus(false)
     e:SetTextInsets(9,9,5,5)
     e:SetFontObject(GameFontNormal)
-    font(e,16,C.light)
+    font(e,14,C.light)
     local bg=e:CreateTexture(nil,"BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(.018,.05,.08,.96)
@@ -312,7 +354,7 @@ function R.Input(p,value,x,y,w,h,placeholder,onChange,multi)
     e:SetScript("OnEnterPressed",not multi and function(self) self:ClearFocus() end or nil)
     position(e.hint,e,10,0,w-20,math.min(38,h))
     position(e.line,e,0,h-2,w,2)
-    fit(e.hint,R.L(placeholder or ""),14,C.muted,w-20)
+    fit(e.hint,R.L(placeholder or ""),13,C.muted,w-20)
     e:SetText(value or "")
     e:SetCursorPosition(0)
     e.hint:SetShown((value or "")=="")
@@ -331,10 +373,25 @@ end
 
 local windows={}
 local function clamp(value,lo,hi) return math.min(hi,math.max(lo,value)) end
+-- Convert a physical screen target to UIParent units. The addon never changes
+-- the game's global scale. Manual zoom and saved positions remain authoritative.
+local function nativeScale(h)
+    local ui=UIParent.GetEffectiveScale and UIParent:GetEffectiveScale() or 1
+    if type(ui)~="number" or ui<=0 then return 1 end
+    local pixels=h*ui
+    if type(GetPhysicalScreenSize)=="function" then
+        local ok,_,height=pcall(GetPhysicalScreenSize)
+        if ok and type(height)=="number" and height>=720 and h>0 then
+            pixels,ui=height,height/h
+        end
+    elseif pixels<1000 then return 1 end
+    local target=clamp(1.04+(pixels-1440)/2400,.91,1.52)
+    return target/ui
+end
 local function align(f)
     local saved=R.db.windows[f.key] or {}
     local w,h=UIParent:GetWidth(),UIParent:GetHeight()
-    local scale=math.min((w-12)/f:GetWidth(),(h-12)/f:GetHeight(),clamp(tonumber(saved.scale) or 1,.55,1.7))
+    local scale=math.min((w-12)/f:GetWidth(),(h-12)/f:GetHeight(),clamp(tonumber(saved.scale) or nativeScale(h),.36,3))
     scale=math.max(.1,scale)
     f:SetScale(scale)
     f:ClearAllPoints()
@@ -349,7 +406,7 @@ local function remember(f)
     if x and cx then saved.x,saved.y=x*f:GetScale()-cx,y*f:GetScale()-cy end
 end
 local function zoom(f,scale)
-    R.db.windows[f.key].scale=clamp(scale,.55,1.7)
+    R.db.windows[f.key].scale=clamp(scale,.36,3)
     align(f)
 end
 function R.Align(reset)
@@ -362,6 +419,7 @@ function R.NewWindow(name,w,h,title,key)
     local f=CreateFrame("Frame",name,UIParent)
     f:Hide()
     f.key=key
+    local main=key=="main"
     f:SetSize(w+56,h+84)
     f:SetFrameStrata(key=="dock" and "DIALOG" or "HIGH")
     f:SetClampedToScreen(true)
@@ -370,26 +428,37 @@ function R.NewWindow(name,w,h,title,key)
     f.shell=art(f,"BACKGROUND","Shell")
     f.shell:SetAllPoints()
     f.logo=art(f,"ARTWORK","Horn")
-    position(f.logo,f,20,9,49,49)
-    f.caption=R.Text(f,title,77,12,w-159,39,23,C.light)
+    position(f.logo,f,21,main and 10 or 13,main and 33 or 36,main and 33 or 36)
+    f.caption=R.Text(f,title,62,main and 9 or 13,w-159,35,main and 17 or 16,C.light)
     f.body=CreateFrame("Frame",nil,f)
-    position(f.body,f,28,60,w,h)
+    position(f.body,f,28,main and 0 or 60,w,main and h+49 or h)
     local grip=CreateFrame("Frame",nil,f)
-    position(grip,f,12,7,w-98,46)
+    f.grip=grip
+    position(grip,f,12,7,main and 173 or w-98,main and 38 or 46)
     grip:EnableMouse(true)
+    grip:SetScript("OnEnter",function(self)
+        if GameTooltip then
+            GameTooltip:SetOwner(self,"ANCHOR_TOP")
+            GameTooltip:SetText(R.L("Drag the header to move. Scroll over the header to resize."),1,.91,.72,1,true)
+            GameTooltip:Show()
+        end
+    end)
+    grip:SetScript("OnLeave",function(self)
+        if GameTooltip and GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+    end)
     grip:RegisterForDrag("LeftButton")
-    grip:SetScript("OnDragStart",function() f:StartMoving() end)
+    grip:SetScript("OnDragStart",function() grip:GetScript("OnLeave")(grip) f:StartMoving() end)
     local function stop()
         f:StopMovingOrSizing()
         remember(f)
     end
     grip:SetScript("OnDragStop",stop)
-    grip:SetScript("OnHide",function() f:StopMovingOrSizing() end)
+    grip:SetScript("OnHide",function() grip:GetScript("OnLeave")(grip) f:StopMovingOrSizing() end)
     grip:EnableMouseWheel(true)
     grip:SetScript("OnMouseWheel",function(_,n) zoom(f,f:GetScale()+n*.055) end)
-    R.Button(f,"-",w-82,16,34,31,function() zoom(f,f:GetScale()-.08) end,nil,"Smaller")
-    R.Button(f,"+",w-44,16,34,31,function() zoom(f,f:GetScale()+.08) end,nil,"Larger")
-    f.close=R.Button(f,"x",w-6,16,35,31,function() f:Hide() end,"quiet","Hide")
+    R.Button(f,"-",w-78,main and 12 or 16,30,29,function() zoom(f,f:GetScale()-.08) end,"quiet","Smaller")
+    R.Button(f,"+",w-46,main and 12 or 16,30,29,function() zoom(f,f:GetScale()+.08) end,"quiet","Larger")
+    f.close=R.Button(f,"x",w-12,main and 12 or 16,35,29,function() f:Hide() end,"quiet","Hide")
     local resize=R.Button(f,"//",w+6,h+57,32,21,nil,"quiet","Drag to resize")
     resize:RegisterForDrag("LeftButton")
     resize:SetScript("OnDragStart",function(self)
@@ -406,6 +475,17 @@ function R.NewWindow(name,w,h,title,key)
     resize:SetScript("OnDragStop",finishResize)
     resize:SetScript("OnLeave",function(self) if not self.resizing then endHover(self) end end)
     R.db.windows[key]=R.db.windows[key] or (key=="dock" and {x=UIParent:GetWidth()*.33,y=UIParent:GetHeight()*.28} or {})
+    if main then
+        -- A second drag surface remains reachable when the tab strip is full.
+        local rail=CreateFrame("Frame",nil,f)
+        position(rail,f,29,h+51,w-27,27)
+        rail:EnableMouse(true)
+        rail:EnableMouseWheel(true)
+        rail:RegisterForDrag("LeftButton")
+        for _,event in ipairs({"OnMouseWheel","OnDragStart","OnDragStop","OnHide"}) do
+            rail:SetScript(event,grip:GetScript(event))
+        end
+    end
     windows[#windows+1]=f
     align(f)
     f:HookScript("OnShow",function()
@@ -457,7 +537,7 @@ function R.Modal(title,w,h,build)
     f:SetSize(w+56,h+86)
     f:SetScale(math.min(R.main and R.main:GetScale() or 1.0,(UIParent:GetWidth()-16)/(w+56),(UIParent:GetHeight()-16)/(h+86)))
     position(modal.title,f,28,13,w-47,36)
-    fit(modal.title,R.L(title),21,C.gold,w-47)
+    fit(modal.title,R.L(title),17,C.gold,w-47)
     position(modal.exit,f,w-4,15,32,30)
     position(modal.body,f,28,57,w,h)
     modal:Show()
@@ -467,7 +547,7 @@ function R.Confirm(title,message,accept,fn,cancel)
     R.Modal(title,530,184,function(p)
         local f=R.Text(p,message,2,0,526,124,16,C.light)
         f:SetWordWrap(true)
-        font(f,16,C.light)
+        font(f,14,C.light)
         R.Button(p,"Cancel",4,138,148,38,function()
             R.CloseModal()
             if cancel then cancel() end
@@ -485,18 +565,17 @@ function R.Toast(msg)
     if main and main:IsShown() and not (modal and modal:IsShown()) then
         if toast then toast:Hide() end
         if not main.notice then
-            -- The last content control ends at y=625. The resize grip begins at x=1046.
             local notice=CreateFrame("Frame",nil,main)
             main.notice=notice
             notice:SetFrameStrata("TOOLTIP")
-            position(notice,main,76,626,944,22)
+            position(notice,main,289,main:GetHeight()-32,595,23)
             notice.message=label(notice)
-            position(notice.message,notice,20,0,904,22)
+            position(notice.message,notice,0,0,595,23)
             notice.message:SetJustifyH("CENTER")
             notice:SetScript("OnUpdate",expire)
         end
         local notice=main.notice
-        fit(notice.message,R.L(msg),15,C.gold,904)
+        fit(notice.message,R.L(msg),13,C.gold,595)
         notice.ttl=3.5
         notice:SetAlpha(1)
         notice:Show()

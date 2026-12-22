@@ -1,6 +1,27 @@
 local _, R = ...
 local G, C, L = R.Guild, R.C, R.L
 
+-- The tick uses pooled textures so all font packs show the same state.
+-- An inherited rank gets only the tick. The outline denotes a direct toggle.
+local function tick(p,x,y)
+    for j=0,2 do R.Rule(p,x+j,y+j,2,2,C.green,1) end
+    for j=1,5 do R.Rule(p,x+2+j,y+2-j,2,2,C.green,1) end
+end
+local function choice(p,name,x,y,w,selected,fn)
+    local b=R.Button(p,R.Raw(name),x,y,w,27,fn,selected and "current" or "row",R.Raw(name))
+    local color=selected and C.green or C.muted
+    local alpha=selected and .92 or .56
+    R.Rule(b,9,7,13,1,color,alpha)
+    R.Rule(b,9,19,13,1,color,alpha)
+    R.Rule(b,9,8,1,11,color,alpha)
+    R.Rule(b,21,8,1,11,color,alpha)
+    if selected then tick(b,11,13) end
+    b.label:ClearAllPoints()
+    b.label:SetPoint("TOPLEFT",b,"TOPLEFT",30,0)
+    b.label:SetSize(w-38,27)
+    R.FitLabel(b.label,name,13,selected and C.green or C.light,w-38)
+end
+
 -- Edits stay in this dialog until the guild master chooses a scope.
 function G.EditPolicy(t)
     if not t or G.dev or not G.IsGM() or R.Team()~=t or not G.Data() then return end
@@ -47,29 +68,28 @@ function G.EditPolicy(t)
     end
     confirm=function()
         if not guard() then return end
-        R.Modal("Apply to all teams?",558,193,function(p)
-            local banner=R.Panel(p,0,4,558,76,"392633",.9)
-            R.Art(banner,"Seal",14,10,54,54)
-            R.Text(banner,"This replaces access for all seven teams.",84,4,456,68,17,C.light)
-            R.Text(p,"The guild master always has access.",4,86,550,34,14,C.muted,"CENTER")
-            R.Button(p,"Cancel",4,143,180,40,edit)
-            R.Button(p,"All seven teams",272,143,282,40,function() save(true) end,"gold")
+        R.Modal("Apply to all teams?",510,145,function(p)
+            R.Rule(p,0,3,2,60,C.red,.85)
+            R.Text(p,"This replaces access for all seven teams.",16,4,486,28,16,C.light)
+            R.Text(p,"The guild master always has access.",16,34,486,26,13,C.muted)
+            R.Rule(p,0,83,510,1,C.muted,.22)
+            R.Button(p,"Cancel",0,99,124,32,edit,"quiet")
+            R.Button(p,"All seven teams",296,99,214,32,function() save(true) end,"gold")
         end)
     end
     edit=function()
         if not guard() then return end
-        R.Modal("Team access",838,513,function(p)
-            local header=R.Panel(p,0,0,838,65,"15344a",.96)
-            R.Art(header,"Raid"..t.raid,0,0,130,65)
-            R.Text(header,R.Title(t),146,3,308,31,19,C.gold)
-            R.Text(header,L("Guild master").."   /   "..owner,146,31,308,29,14,C.light)
-            R.Art(header,"Seal",465,10,46,46)
-            R.Text(header,"The guild master always has access.",524,4,300,56,15,C.green)
-
-            local left=R.Panel(p,0,74,372,378,"11283a",.98)
-            local right=R.Panel(p,382,74,456,378,"11283a",.98)
-            R.Text(right,"Players",14,6,132,31,17,C.gold)
-            local list=R.Panel(right,10,45,436,324,C.ink,.35)
+        R.Modal("Team access",808,439,function(p)
+            R.Art(p,"Raid"..t.raid,0,0,154,54)
+            R.Text(p,R.Title(t),169,1,294,26,17,C.light)
+            R.Text(p,L("Guild master").."   /   "..owner,169,27,294,22,13,C.muted)
+            R.Text(p,"The guild master always has access.",475,0,333,54,13,C.green,"RIGHT")
+            R.Rule(p,0,62,808,1,C.muted,.22)
+            R.Rule(p,349,78,1,287,C.muted,.2)
+            local left=R.Panel(p,0,73,333,309,C.ink,0)
+            local right=R.Panel(p,366,73,442,309,C.ink,0)
+            R.Text(right,"Players",10,0,137,29,15,C.gold)
+            local list=R.Panel(right,0,41,442,268,C.ink,0)
             local draw
             local function toggle(set,key)
                 if not guard() then return end
@@ -79,20 +99,23 @@ function G.EditPolicy(t)
             draw=function()
                 R.Clear(left)
                 R.Clear(list)
-                R.Text(left,"Ranks",14,6,190,31,17,C.gold)
-                R.Text(left,"Players",226,6,132,31,14,C.muted,"RIGHT")
+                R.Text(left,"Ranks",8,0,186,29,15,C.gold)
+                R.Text(left,"Players",204,0,121,29,12,C.muted,"RIGHT")
+                R.Rule(left,0,36,333,1,C.muted,.17)
+                R.Rule(list,0,0,442,1,C.muted,.17)
+                local y=43
                 for i=1,9 do
-                    local y=44+(i-1)*36
-                    local selected=draft.ranks[i]
-                    R.Text(left,tostring(i),8,y,27,32,15,C.muted,"CENTER")
-                    if titles[i] then
-                        local label=(selected and "[x]  " or "[ ]  ")..titles[i]
-                        R.Button(left,R.Raw(label),38,y,270,32,function() toggle(draft.ranks,i) end,
-                            selected and "selected" or nil,R.Raw(titles[i]))
-                    else
-                        R.Text(left,L("Rank").." "..i.."   /   "..L("Unknown"),38,y,270,32,14,C.muted,"CENTER")
+                    if titles[i] or counts[i] or draft.ranks[i] then
+                        local selected=draft.ranks[i]
+                        R.Text(left,tostring(i),0,y,26,27,12,C.muted,"CENTER")
+                        if titles[i] then
+                            choice(left,titles[i],28,y,255,selected,function() toggle(draft.ranks,i) end)
+                        else
+                            R.Text(left,L("Rank").." "..i.."   /   "..L("Unknown"),38,y,232,27,13,C.muted)
+                        end
+                        R.Text(left,tostring(counts[i] or 0),285,y,38,27,13,selected and C.green or C.light,"RIGHT")
+                        y=y+29
                     end
-                    R.Text(left,tostring(counts[i] or 0),310,y,50,32,15,selected and C.green or C.light,"CENTER")
                 end
                 local shown={}
                 local needle=R.Key(search)
@@ -104,34 +127,37 @@ function G.EditPolicy(t)
                 for i=1,8 do
                     local key=shown[(page-1)*8+i]
                     if not key then break end
-                    local row,y=rows[key],(i-1)*36
+                    local row,y=rows[key],2+(i-1)*29
                     local selected=draft.names[key]
                     local inherited=draft.ranks[row.rank]
-                    local label=(selected and "[x]  " or "[ ]  ")..row.name
-                    R.Button(list,R.Raw(label),0,y,272,32,function() toggle(draft.names,key) end,
-                        selected and "selected" or nil,R.Raw(row.name))
+                    choice(list,row.name,0,y,266,selected,function() toggle(draft.names,key) end)
                     local rank=titles[row.rank] or L("Rank").." "..row.rank
-                    R.Text(list,R.Raw((inherited and "[x]  " or "")..rank),282,y,148,32,14,
+                    if inherited then tick(list,277,y+13) end
+                    R.Text(list,R.Raw(rank),292,y,146,27,12,
                         inherited and C.green or C.muted,"LEFT")
                 end
+                if #shown==0 then
+                    R.Text(list,L("Players").."   ·   0",6,39,430,27,13,C.muted,"CENTER")
+                end
                 if page>1 then
-                    R.Button(list,"<",0,290,51,32,function() page=page-1 draw() end,nil,"Previous page")
+                    R.Button(list,"<",0,238,47,27,function() page=page-1 draw() end,"link","Previous page")
                 end
                 R.Text(list,#shown.."   /   "..#players.."       ·       "..page.." / "..pages,
-                    60,290,316,32,14,C.muted,"CENTER")
+                    52,238,338,27,12,C.muted,"CENTER")
                 if page<pages then
-                    R.Button(list,">",385,290,51,32,function() page=page+1 draw() end,nil,"Next page")
+                    R.Button(list,">",395,238,47,27,function() page=page+1 draw() end,"link","Next page")
                 end
             end
-            R.Input(right,search,150,5,296,33,"Search",function(value)
+            R.Input(right,search,149,0,293,29,"Search",function(value)
                 search,page=value,1
                 draw()
             end)
             draw()
-            R.Button(p,"Cancel",0,465,140,41,R.CloseModal,"quiet")
-            R.Button(p,"All seven teams",162,465,216,41,confirm,nil,"This replaces access for all seven teams.")
-            R.Text(p,"Only this team",385,465,176,41,14,C.muted,"RIGHT")
-            R.Button(p,"Save permissions",578,465,260,41,function() save(false) end,"gold",R.Title(t))
+            R.Rule(p,0,386,808,1,C.muted,.26)
+            R.Button(p,"Cancel",0,398,104,32,R.CloseModal,"quiet")
+            R.Button(p,"All seven teams",119,398,186,32,confirm,"link","This replaces access for all seven teams.")
+            R.Text(p,"Only this team",348,398,223,32,13,C.muted,"RIGHT")
+            R.Button(p,"Save permissions",586,398,222,32,function() save(false) end,"gold",R.Title(t))
         end)
     end
     edit()

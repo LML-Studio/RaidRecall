@@ -298,28 +298,30 @@ local function preview(t,i,week,d)
     if not validText(text) then return R.Toast("Use 1–240 bytes. No commands, links or line breaks.") end
     local function show(page)
         local pages = max(1,math.ceil(#routes / 4))
-        R.Modal("Review announcement", 578, 386, function(p)
-            R.Text(p, title(t).."  ·  "..needLabel(t,i),16,4,546,30,16,C.gold)
-            messageText(p,text,16,39,546,85,16)
+        R.Modal("Review announcement", 578, 351, function(p)
+            R.Text(p, title(t).."  ·  "..needLabel(t,i),10,1,558,26,15,C.light)
+            R.Rule(p,10,34,2,84,C.gold,.56)
+            messageText(p,text,24,32,544,89,14)
             local previous = d.at and L("Last prepared").."  "..stamp(d.at).."  ·  "..d.where or L("No previous attempt")
-            R.Text(p,previous,16,128,546,28,14,d.at and C.gold or C.muted)
-            R.Text(p, "Choose one joined channel where recruitment is allowed.",16,158,546,25,15,C.light)
+            R.Text(p,previous,10,124,558,20,12,d.at and C.gold or C.muted)
+            R.Text(p, "Choose one joined channel where recruitment is allowed.",10,152,558,23,13,C.light)
             for j = 1,4 do
                 local route = routes[(page-1)*4+j]
                 if route then
-                    R.Button(p,route.name,16+((j-1)%2)*277,191+floor((j-1)/2)*40,269,36,function()
+                    R.Button(p,route.name,10+((j-1)%2)*281,182+floor((j-1)/2)*33,276,31,function()
                         selected = route
                         show(page)
-                    end, selected == route and "active" or nil,route.name)
+                    end, selected == route and "current" or "row",route.name)
                 end
             end
             if #routes == 0 then
-                R.Text(p, "No verified channels. Copy this message and choose a destination in chat.",16,190,546,72,16,C.muted)
+                R.Text(p, "No verified channels. Copy this message and choose a destination in chat.",10,182,558,65,14,C.muted)
             end
             if pages > 1 then
-                R.Button(p,page.." / "..pages.."  >",460,275,102,32,function() show(page%pages+1) end)
+                R.Button(p,page.." / "..pages.."  >",466,254,102,29,function() show(page%pages+1) end,"link")
             end
-            R.Text(p, selected and selected.name or "No channel selected",16,273,435,34,15,C.gold)
+            R.Text(p, selected and selected.name or "No channel selected",10,254,440,29,13,selected and C.green or C.muted)
+            R.Rule(p,10,294,558,1,C.muted,.25)
             local function finish(copy)
                 if not isLive(t,i,week,d) or d.text ~= text then
                     R.CloseModal()
@@ -338,11 +340,11 @@ local function preview(t,i,week,d)
                 local ok, err = R.PrepareChat(selected.mode,selected.target,text,selected)
                 if ok then prepared() else manual(text,err,label) end
             end
-            R.Button(p,"Copy text",16,326,170,42,function() finish(true) end)
-            R.Button(p,d.at and "Prepare again" or "Open in chat",197,326,365,42,function()
+            R.Button(p,"Copy text",10,310,159,32,function() finish(true) end,selected and "link" or "gold")
+            R.Button(p,d.at and "Prepare again" or "Open in chat",332,310,236,32,function()
                 if not selected then return R.Toast("Choose a channel first.") end
                 finish(false)
-            end,selected and "gold" or nil,"Verify the destination, then press Enter in chat.")
+            end,selected and "gold" or "quiet","Verify the destination, then press Enter in chat.")
         end)
     end
     show(1)
@@ -352,25 +354,29 @@ function R.RefreshDock()
     if not dock or not dock:IsShown() or not pin then return end
     local p, t, i, week, d = dock.body,pin.team,pin.index,pin.week,pin.draft
     R.Clear(p)
-    R.Text(p,title(t),14,4,380,26,15,C.gold)
     if not isLive(t,i,week,d) then
         dock:Hide()
         if not R.main or not R.main:IsShown() then R.Toast("Search closed or outdated.") end
         return
     end
-    R.Text(p,needLabel(t,i),14,32,380,25,16,C.light)
-    messageText(p,R.Clean(d.text,240),14,58,380,64,14)
-    R.Text(p,d.at and L("Last prepared").."  "..stamp(d.at).."  ·  "..d.where or "Ready for review",14,125,380,25,14,C.muted)
-    R.Button(p,"Planner",14,157,100,38,function()
+    R.Text(p,title(t),4,0,364,20,12,C.muted)
+    R.Text(p,needLabel(t,i),4,21,364,24,16,C.gold)
+    R.Rule(p,4,53,2,50,C.green,.6)
+    local full=R.Clean(d.text,240)
+    local excerpt=R.Clean(full,100)
+    messageText(p,excerpt==full and full or excerpt.."…",16,51,352,54,13)
+    R.Text(p,d.at and L("Last prepared").."  "..stamp(d.at).."  ·  "..d.where or "Ready for review",4,110,364,20,12,C.muted)
+    R.Button(p,"Planner",0,138,109,31,function()
         if not isLive(t,i,week,d) then R.RefreshDock() return end
         dock:Hide()
         R.SetWeek(week)
         R.seat=i
         R.Go("recruit",t.id,i)
         R.Show()
-    end)
-    R.Button(p,"Review announcement",120,157,274,38,function() preview(t,i,week,d) end,"gold",
-        "Choose a live channel. Nothing is sent automatically.")
+    end,"link")
+    R.Button(p,"Review announcement",119,138,249,31,function() preview(t,i,week,d) end,"gold",
+        excerpt==full and "Choose a live channel. Nothing is sent automatically."
+            or R.Raw(full.."\n"..L("Choose a live channel. Nothing is sent automatically.")))
 end
 
 function R.CloseDock()
@@ -386,7 +392,7 @@ function R.ToggleDock()
         R.Toast("Choose an open seat in a current or future week.")
     else
         if not dock then
-            dock = R.NewWindow("RaidRecallRecruitDock",408,210,"Recruitment","dock")
+            dock = R.NewWindow("RaidRecallRecruitDock",372,174,"Recruitment","dock")
             dock:HookScript("OnHide",function()
                 R.Clear(dock.body)
                 pin=nil
@@ -485,13 +491,13 @@ end
 local function whisper(t,name,i,check)
     local target = i and needLabel(t,i) or L("Reserve")
     local text = L("Hi! Are you available for").." "..title(t).." ("..target..")?"
-    R.Modal("Review whisper",554,242,function(p)
-        R.Text(p,R.Raw(name),16,5,522,30,18,C.gold)
-        R.Text(p,tally(R.LastContact(name)),16,39,522,23,14,C.muted)
-        local input=R.Input(p,text,16,68,522,66,"",function(value) text=value end,true)
+    R.Modal("Review whisper",554,216,function(p)
+        R.Text(p,R.Raw(name),10,0,534,24,17,C.light)
+        R.Text(p,tally(R.LastContact(name)),10,25,534,20,12,C.muted)
+        local input=R.Input(p,text,10,52,534,65,"",function(value) text=value end,true)
         input:SetMaxLetters(240)
-        R.Text(p,"Only the contact and time are saved. Confirm with Enter in chat.",16,139,522,42,14,C.muted)
-        R.Button(p,"Open whisper",16,186,522,40,function()
+        R.Text(p,"Only the contact and time are saved. Confirm with Enter in chat.",10,120,534,46,13,C.muted)
+        R.Button(p,"Open whisper",323,171,221,32,function()
             if not check() then return end
             local ok, err = allowed(t,name)
             if not ok then return R.Toast(err) end
@@ -513,48 +519,49 @@ local function profile(t,i,name,g,v)
     local row = t.contacts[key]
     if type(row) ~= "table" or row.date ~= t.date then row = {} end
     local selected = v or (g and g.visits[1])
-    R.Modal("Contact details",602,386,function(p)
-        R.Text(p,R.Raw(name),16,6,405,32,19,C.gold)
+    R.Modal("Contact details",602,342,function(p)
+        R.Text(p,R.Raw(name),8,1,395,28,18,C.light)
         if g then
-            R.Button(p,g.trusted and "Trusted" or "Mark trusted",421,5,165,36,function()
+            R.Button(p,g.trusted and "Trusted" or "Mark trusted",428,0,166,29,function()
                 g.trusted = not g.trusted
                 R.Changed()
                 profile(t,i,name,g,v)
-            end,g.trusted and "active" or nil,"Private shortlist on this character.")
+            end,g.trusted and "tabOn" or "link","Private shortlist on this character.")
         end
-        R.Text(p,title(t).."  ·  "..(i and needLabel(t,i) or L("Reserve")),16,46,570,32,15,C.light)
-        R.Text(p,L("Last contact").."  ·  "..tally(R.LastContact(name)),16,81,570,25,14,C.muted)
+        R.Text(p,title(t).."  ·  "..(i and needLabel(t,i) or L("Reserve")),8,32,586,25,14,C.gold)
+        R.Text(p,L("Last contact").."  ·  "..tally(R.LastContact(name)),8,56,586,23,12,C.muted)
         if selected then
-            R.Button(p,selected.date.."  ·  "..selected.team.."  ·  "..R.Label(selected).."    >",16,112,570,35,function()
+            R.Button(p,selected.date.."  ·  "..selected.team.."  ·  "..R.Label(selected).."    >",0,82,594,28,function()
                 for j,visit in ipairs(g.visits) do
                     if visit==selected then profile(t,i,name,g,g.visits[(j % #g.visits)+1]) break end
                 end
-            end,nil,"Cycle through confirmed visits.")
+            end,"row","Cycle through confirmed visits.")
         else
-            R.Text(p,"Candidate only. Check in a guest to record participation.",16,112,570,35,15,C.muted)
+            R.Text(p,"Candidate only. Check in a guest to record participation.",8,82,586,28,13,C.muted)
         end
+        R.Rule(p,8,118,586,1,C.muted,.22)
         R.Text(p,L("This team").."  ·  "..L(row.state or "No reply recorded")..
-            (row.invite and "  ·  "..L("Invite attempted").."  "..stamp(row.invite) or ""),16,154,570,28,15,C.gold)
+            (row.invite and "  ·  "..L("Invite attempted").."  "..stamp(row.invite) or ""),8,127,586,24,14,C.light)
         for j,state in ipairs({"Waiting","Available","Declined","Unverified"}) do
-            R.Button(p,state,16+(j-1)*144,188,138,34,function()
+            R.Button(p,state,8+(j-1)*148,155,142,29,function()
                 if not check() then return end
                 candidate(t,name,i).state=state
                 R.Changed()
                 profile(t,i,name,g,v)
-            end,row.state == state and "active" or nil,"Record the response for this date only.")
+            end,row.state == state and "tabOn" or "tab","Record the response for this date only.")
         end
         local conflict = R.Find(t,name) or R.Conflict(t,name)
         local warning = R.Absent(t,name) or conflict and "Already planned on this date. Check rosters before inviting."
             or (i and selected and not fits(t.seats[i],selected) and "Role mismatch. Choose a compatible seat or visit.")
             or "A planned seat and a live invitation are separate decisions."
-        R.Text(p,warning,16,227,570,52,15,conflict and C.red or C.muted)
-        R.Button(p,"Whisper",16,283,182,42,function()
+        R.Text(p,warning,8,188,586,46,13,conflict and C.red or C.muted)
+        R.Button(p,"Whisper",415,242,179,33,function()
             if check() then whisper(t,name,i,check) end
         end,"gold")
-        R.Button(p,row.invite and "Review invite" or "Live invite",208,283,182,42,function()
+        R.Button(p,row.invite and "Review invite" or "Live invite",205,242,175,33,function()
             if check() then invite(t,name,i,check) end
         end)
-        R.Button(p,"Assign seat",400,283,186,42,function()
+        R.Button(p,"Assign seat",8,242,175,33,function()
             if not check() then return end
             if not i then return R.Toast("Choose an open seat first.") end
             if R.Absent(t,name) or conflict or (selected and not fits(t.seats[i],selected)) then return R.Toast(warning) end
@@ -570,7 +577,8 @@ local function profile(t,i,name,g,v)
             end)
         end)
         if g then
-            R.Button(p,"Remove from guest book",16,337,570,35,function()
+            R.Rule(p,8,290,586,1,C.muted,.2)
+            R.Button(p,"Remove from guest book",8,299,281,30,function()
                 R.Confirm("Remove guest?",name.."\n"..L("Delete private visits and trust. Rosters and contact attempts stay unchanged."),
                     "Remove",function() R.db.guests[key]=nil R.Changed() end)
             end,"quiet")
@@ -583,19 +591,19 @@ local function newGuest(t)
     if today() and day>today() then day=R.Date(day,-7) end
     local roles = {"Tank","Healer","DPS","Ranged DPS","Melee DPS"}
     local role = 1
-    R.Modal("Record a past guest",546,278,function(p)
-        R.Text(p,R.Title(t),16,5,514,29,18,C.gold)
-        R.Text(p,"Record someone who actually played on this team.",16,36,514,26,15,C.muted)
-        R.Input(p,name,16,71,318,38,"Full character name",function(x) name=x end)
-        R.Input(p,day,343,71,187,38,"YYYY-MM-DD",function(x) day=x end)
-        R.Button(p,roles[role],16,120,158,38,function(b)
+    R.Modal("Record a past guest",546,240,function(p)
+        R.Text(p,R.Title(t),12,0,522,26,17,C.light)
+        R.Text(p,"Record someone who actually played on this team.",12,26,522,23,13,C.muted)
+        R.Input(p,name,12,59,324,32,"Full character name",function(x) name=x end)
+        R.Input(p,day,345,59,189,32,"YYYY-MM-DD",function(x) day=x end)
+        R.Button(p,roles[role],12,102,163,32,function(b)
             role=role%#roles+1
             b.label:SetText(L(roles[role]))
         end,nil,"Cycle role")
-        R.Input(p,class,184,120,154,38,"Class",function(x) class=x end)
-        R.Input(p,spec,348,120,182,38,"Specialization",function(x) spec=x end)
-        R.Text(p,"Private on this character. Mark trusted after saving.",16,168,514,30,15,C.muted)
-        R.Button(p,"Confirm participation",16,215,514,44,function()
+        R.Input(p,class,184,102,154,32,"Class",function(x) class=x end)
+        R.Input(p,spec,348,102,186,32,"Specialization",function(x) spec=x end)
+        R.Text(p,"Private on this character. Mark trusted after saving.",12,144,522,26,13,C.muted)
+        R.Button(p,"Confirm participation",269,190,265,33,function()
             if not validName(name) then return R.Toast("Check the full character name.") end
             local y,m,d=day:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
             if not y or tonumber(m)<1 or tonumber(m)>12 or tonumber(d)<1 or tonumber(d)>31
@@ -613,10 +621,10 @@ end
 local function addCandidate(t,i)
     local check = context(t,i)
     local name = ""
-    R.Modal("New candidate",490,167,function(p)
-        R.Text(p,title(t).."  ·  "..needLabel(t,i),14,6,462,38,15,C.gold)
-        R.Input(p,name,14,52,462,40,"Full character name",function(value) name=value end)
-        R.Button(p,"Review candidate",14,106,462,42,function()
+    R.Modal("New candidate",490,141,function(p)
+        R.Text(p,title(t).."  ·  "..needLabel(t,i),8,0,474,29,14,C.light)
+        R.Input(p,name,8,40,474,33,"Full character name",function(value) name=value end)
+        R.Button(p,"Review candidate",243,96,239,32,function()
             if not check() then return end
             if not validName(name) then return R.Toast("Check the full character name.") end
             local existing=t.contacts[R.Key(name)]
@@ -636,44 +644,48 @@ function R.views.guests(p,t)
             if not list[j].g.trusted then table.remove(list,j) end
         end
     end
-    local pages = max(1,math.ceil(#list/6))
+    local perPage=9
+    local pages = max(1,math.ceil(#list/perPage))
     guestPage = min(pages,guestPage)
-    R.Text(p,L("Private guest book").."  ·  "..#list,10,3,264,38,19,C.gold)
+    R.Text(p,L("Private guest book").."  ·  "..#list,10,1,245,32,17,C.light)
     local query = filter
     local function search() filter=R.Clean(query,96) guestPage=1 R.Render() end
-    local input = R.Input(p,filter,281,3,207,38,"Full name or part",function(q) query=q end)
+    local input = R.Input(p,filter,269,2,235,30,"Full name or part",function(q) query=q end)
     input:SetScript("OnEnterPressed",search)
-    R.Button(p,"Search",495,3,98,38,search)
-    R.Button(p,"Trusted only",600,3,133,38,function() trustedOnly=not trustedOnly guestPage=1 R.Render() end,
-        trustedOnly and "active" or nil)
-    R.Button(p,"Record visit",740,3,150,38,function() newGuest(t) end,"gold")
-    R.Button(p,"Recruitment",897,3,135,38,function() R.Go("recruit",t.id) end)
-    R.Text(p,"Guest",12,52,212,24,14,C.muted)
-    R.Text(p,"Played",254,52,247,24,14,C.muted)
-    R.Text(p,"Role",506,52,160,24,14,C.muted)
-    R.Text(p,"Last contact",679,52,228,24,14,C.muted)
+    R.Button(p,"Search",508,2,88,30,search,"link")
+    R.Button(p,"Trusted only",611,2,142,30,function() trustedOnly=not trustedOnly guestPage=1 R.Render() end,
+        trustedOnly and "tabOn" or "tab")
+    R.Button(p,"Recruitment",765,2,132,30,function() R.Go("recruit",t.id) end,"link")
+    R.Button(p,"Record visit",906,1,134,32,function() newGuest(t) end,"gold")
+    R.Text(p,"Guest",12,47,217,21,12,C.muted)
+    R.Text(p,"Played",247,47,240,21,12,C.muted)
+    R.Text(p,"Role",492,47,170,21,12,C.muted)
+    R.Text(p,"Last contact",676,47,220,21,12,C.muted)
+    R.Rule(p,0,70,1040,1,C.muted,.26)
     if #list == 0 then
+        R.Art(p,"Horn",494,143,52,52,C.gold,.83)
         R.Text(p,filter ~= "" and "No matching guest. Clear the search and try again."
-            or "Check in a guest on the roster or record their last visit here.",16,159,1008,65,18,C.muted,"CENTER")
+            or "Check in a guest on the roster or record their last visit here.",36,198,968,42,14,C.muted,"CENTER")
     end
-    for j=1,6 do
-        local e = list[(guestPage-1)*6+j]
+    for j=1,perPage do
+        local e = list[(guestPage-1)*perPage+j]
         if e then
-            local y = 79+(j-1)*47
+            local y = 75+(j-1)*33
             local function inspect() profile(t,i,e.name,e.g,e.visit) end
-            R.Button(p,R.Raw(e.name),8,y,230,42,inspect,e.g.trusted and "active" or nil,e.name)
-            R.Text(p,e.visit.date.."  ·  "..e.visit.team,252,y,242,42,14,C.light)
-            R.Text(p,R.Label(e.visit),506,y,164,42,14,e.match and C.green or C.muted)
+            R.Button(p,R.Raw(e.name),2,y,232,31,inspect,"row",e.name)
+            R.Text(p,e.visit.date.."  ·  "..e.visit.team,247,y,236,31,13,C.light)
+            R.Text(p,R.Label(e.visit),492,y,172,31,13,e.match and C.green or C.muted)
             local last = R.LastContact(e.name)
-            R.Text(p,last and L(last.kind).."  ·  "..stamp(last.at) or "Never contacted",678,y,220,42,14,C.muted)
-            R.Button(p,e.g.trusted and "Trusted" or "Details",915,y,117,42,inspect,e.g.trusted and "active" or nil)
+            R.Text(p,last and L(last.kind).."  ·  "..stamp(last.at) or "Never contacted",676,y,220,31,13,C.muted)
+            R.Button(p,e.g.trusted and "Trusted" or "Details",916,y,120,31,inspect,e.g.trusted and "link" or "quiet")
+            R.Rule(p,8,y+31,1024,1,C.muted,.095)
         end
     end
-    R.Text(p,i and L("Recruiting for").."  ·  "..needLabel(t,i) or "All seats filled",12,372,535,39,16,C.gold)
+    R.Text(p,i and L("Recruiting for").."  ·  "..needLabel(t,i) or "All seats filled",12,382,682,32,13,i and C.gold or C.green)
     if pages>1 then
-        R.Button(p,"Previous",724,372,106,39,function() guestPage=(guestPage-2)%pages+1 R.Render() end)
-        R.Text(p,guestPage.." / "..pages,835,372,76,39,15,C.muted,"CENTER")
-        R.Button(p,"Next",916,372,116,39,function() guestPage=guestPage%pages+1 R.Render() end)
+        R.Button(p,"Previous",724,382,106,32,function() guestPage=(guestPage-2)%pages+1 R.Render() end,"link")
+        R.Text(p,guestPage.." / "..pages,835,382,76,32,13,C.muted,"CENTER")
+        R.Button(p,"Next",916,382,116,32,function() guestPage=guestPage%pages+1 R.Render() end,"link")
     end
 end
 
@@ -703,23 +715,30 @@ local candidatePage, lastTeam, lastSeat = 1
 local function contactRows(p,t,i)
     if lastTeam ~= t or lastSeat ~= i then candidatePage=1 lastTeam=t lastSeat=i end
     local list = contacts(t,i)
-    local pages = max(1,math.ceil(#list / 3))
+    local perPage = 5
+    local pages = max(1,math.ceil(#list / perPage))
     candidatePage=min(candidatePage,pages)
-    R.Text(p,L("Follow-up & trusted matches").."  ·  "..#list,279,217,362,37,17,C.gold)
-    if i then R.Button(p,"Add candidate",652,217,148,37,function() addCandidate(t,i) end) end
-    R.Button(p,"Guest book",807,217,125,37,function() R.Go("guests",t.id) end)
+    R.Rule(p,280,180,760,1,C.muted,.22)
+    R.Text(p,L("Follow-up & trusted matches").."  ·  "..#list,282,191,362,28,16,C.light)
+    if i then R.Button(p,"Add candidate",655,191,148,28,function() addCandidate(t,i) end,"link") end
+    R.Button(p,"Guest book",809,191,126,28,function() R.Go("guests",t.id) end,"link")
     if pages>1 then
-        R.Button(p,candidatePage.."/"..pages.."  >",939,217,93,37,function()
+        R.Button(p,candidatePage.."/"..pages.."  >",944,191,96,28,function()
             candidatePage=candidatePage%pages+1 R.Render()
-        end,nil,"Next candidates")
+        end,"quiet","Next candidates")
     end
     if #list == 0 then
-        R.Text(p,"No candidates yet. Add a name or mark a past guest as trusted.",279,283,750,62,16,C.muted)
+        R.Text(p,"No candidates yet. Add a name or mark a past guest as trusted.",282,244,746,45,14,C.muted)
+        return
     end
-    for j=1,3 do
-        local item=list[(candidatePage-1)*3+j]
+    R.Text(p,"Guest",291,226,192,20,12,C.muted)
+    R.Text(p,"This team",499,226,185,20,12,C.muted)
+    R.Text(p,"Last contact",700,226,216,20,12,C.muted)
+    R.Rule(p,280,248,760,1,C.muted,.18)
+    for j=1,perPage do
+        local item=list[(candidatePage-1)*perPage+j]
         if item then
-            local y=263+(j-1)*49
+            local y=251+(j-1)*33
             local row = item.row
             local last=R.LastContact(item.name)
             local function inspect()
@@ -727,12 +746,25 @@ local function contactRows(p,t,i)
                 if row then target = vacancy(t,row.seat) and row.seat or nil end
                 profile(t,target,item.name,item.g,item.visit)
             end
-            R.Button(p,R.Raw(item.name),279,y,203,43,inspect,nil,item.name)
+            R.Button(p,R.Raw(item.name),281,y,208,31,inspect,"row",item.name)
             R.Text(p,row and "#"..row.seat.."  ·  "..L(row.state or "Candidate")
-                or L("Trusted").."  ·  "..R.Label(item.visit),494,y,186,43,14,row and C.gold or C.green)
-            R.Text(p,last and L(last.kind).."  ·  "..stamp(last.at) or "Never contacted",686,y,221,43,14,C.muted)
-            R.Button(p,"Review",918,y,114,43,inspect)
+                or L("Trusted").."  ·  "..R.Label(item.visit),499,y,191,31,13,row and C.gold or C.green)
+            R.Text(p,last and L(last.kind).."  ·  "..stamp(last.at) or "Never contacted",700,y,211,31,13,C.muted)
+            R.Button(p,"Review",924,y,116,31,inspect,"link")
+            R.Rule(p,281,y+31,759,1,C.muted,.09)
         end
+    end
+end
+
+-- Each set of five segments follows the actual seat order. Gold marks
+-- open slots and a second stroke singles out the seat under review.
+local function seatStrip(p,t,seat)
+    local pitch=240/t.cap
+    for j=1,t.cap do
+        local gap=j%5==0 and 3 or 1
+        local x=10+(j-1)*pitch
+        R.Rule(p,x,87,pitch-gap,4,vacancy(t,j) and C.gold or C.green,j==seat and 1 or .55)
+        if j==seat then R.Rule(p,x,93,pitch-gap,2,C.gold) end
     end
 end
 
@@ -745,34 +777,48 @@ function R.views.recruit(p,t)
             if j==i then position=#open end
         end
     end
-    local page = floor((position-1)/6)+1
-    local pages = max(1,math.ceil(#open/6))
-    local rail = R.Panel(p,0,0,260,420,"0D2336",0.84)
-    R.Text(rail,L("Open seats").."  ·  "..#open,12,4,232,35,18,C.gold)
-    for j=1,6 do
-        local n=open[(page-1)*6+j]
+    local perPage=10
+    local page = floor((position-1)/perPage)+1
+    local pages = max(1,math.ceil(#open/perPage))
+    local rail = R.Panel(p,0,0,258,420,"0D2336",.46)
+    R.Art(rail,"Raid"..t.raid,0,0,258,81)
+    R.Art(rail,"Shade",0,0,258,81)
+    R.Text(rail,"Open seats",10,46,181,28,16,C.light)
+    R.Text(rail,tostring(#open),193,46,53,28,19,i and C.gold or C.green,"RIGHT")
+    seatStrip(rail,t,i)
+    if not i then
+        local planned,here=R.Count(t)
+        for k,summary in ipairs({{"Planned",planned},{"Present",here},{"Bench",#t.bench}}) do
+            local top=112+(k-1)*31
+            R.Text(rail,summary[1],10,top,165,27,13,C.muted)
+            R.Text(rail,tostring(summary[2]),180,top,66,27,14,C.light,"RIGHT")
+        end
+        R.Art(p,"Seal",305,96,69,69)
+        R.Text(p,"All seats filled",397,98,618,31,19,C.green)
+        R.Text(p,"The search is closed. Review attendance on the roster.",397,131,618,35,14,C.muted)
+        R.Button(p,"Roster",397,180,163,33,function() R.Go("roster",t.id) end,"gold")
+        return
+    end
+    for j=1,perPage do
+        local n=open[(page-1)*perPage+j]
         if n then
-            R.Button(rail,needLabel(t,n),10,47+(j-1)*46,240,41,function() R.seat=n R.Render() end,
-                i==n and "active" or nil,needLabel(t,n))
+            R.Button(rail,needLabel(t,n),5,102+(j-1)*27,248,26,function() R.seat=n R.Render() end,
+                i==n and "current" or "row",needLabel(t,n))
         end
     end
+    R.Rule(rail,9,376,240,1,C.muted,.20)
+    R.Button(rail,"Edit roster",4,383,121,29,function() R.Go("roster",t.id) end,"link")
     if pages>1 then
-        R.Button(rail,"<",10,326,68,36,function() R.seat=open[((page-2)%pages)*6+1] R.Render() end)
-        R.Text(rail,page.." / "..pages,82,326,96,36,15,C.light,"CENTER")
-        R.Button(rail,">",182,326,68,36,function() R.seat=open[(page%pages)*6+1] R.Render() end)
-    end
-    R.Button(rail,"Edit roster",10,370,240,40,function() R.Go("roster",t.id) end)
-    if not i then
-        R.Button(p,"Roster",279,181,280,44,function() R.Go("roster",t.id) end,"gold")
-        R.Text(p,"All seats filled",279,34,745,50,22,C.green)
-        R.Text(p,"The search is closed. Review attendance on the roster.",279,96,745,52,16,C.muted)
-        return
+        R.Button(rail,"<",129,383,31,29,function() R.seat=open[((page-2)%pages)*perPage+1] R.Render() end,"quiet","Previous page")
+        R.Text(rail,page.." / "..pages,161,383,56,29,12,C.light,"CENTER")
+        R.Button(rail,">",219,383,31,29,function() R.seat=open[(page%pages)*perPage+1] R.Render() end,"quiet","Next page")
     end
     contactRows(p,t,i)
     local d,week,slot = draft(t,i), R.db.week,t.seats[i]
     if t.draft[i]==d then R.GetWeek(week).resume=t.id end
-    R.Text(p,L("Announcement").."  ·  "..needLabel(t,i),279,2,493,42,18,C.gold)
-    R.Button(p,pin and pin.draft==d and "Close mini window" or "Detach",839,3,193,38,R.ToggleDock,nil,
+    R.Text(p,"Announcement",282,0,531,19,12,C.muted)
+    R.Text(p,needLabel(t,i),282,19,550,28,18,C.gold)
+    R.Button(p,pin and pin.draft==d and "Close mini window" or "Detach",844,11,196,30,R.ToggleDock,"link",
         "Keep this search in a movable window while the planner is closed.")
     local function edit(value)
         if t.seats[i]~=slot or d.key~=draftKey(t,i) then return end
@@ -781,12 +827,12 @@ function R.views.recruit(p,t)
         R.GetWeek(week).resume=t.id
         if pin and pin.draft==d then R.RefreshDock() end
     end
-    local input=R.Input(p,d.text,279,52,753,74,"Your public announcement",edit,true)
+    local input=R.Input(p,d.text,282,54,758,65,"Your public announcement",edit,true)
     input:SetMaxLetters(240)
     R.Text(p,d.at and L("Last prepared").."  "..stamp(d.at).."  ·  "..d.where or "Edits are saved for this seat",
-        279,136,440,28,14,C.muted)
-    R.Text(p,"Choose a channel at review. Press Enter in chat to post.",279,165,471,34,14,C.light)
-    R.Button(p,"Review announcement",765,145,267,50,function()
+        282,127,495,22,12,C.muted)
+    R.Text(p,"Choose a channel at review. Press Enter in chat to post.",282,149,495,22,13,C.light)
+    R.Button(p,"Review announcement",792,131,248,34,function()
         if t.seats[i]~=slot or d.key~=draftKey(t,i) then return R.Toast("Search closed or outdated.") end
         t.draft[i]=d
         R.GetWeek(week).resume=t.id
