@@ -7,7 +7,7 @@ local G = R.Guild
 local roles = {Tank=true, Healer=true, DPS=true, ["Melee DPS"]=true, ["Ranged DPS"]=true}
 local preferences = {Core=true, Bench=true, Either=true, Withdraw=true}
 local decisions = {Received=true, Core=true, Bench=true, Declined=true, Withdrawn=true}
-local scope, partial, versions, throttle, census, lastAttempt, directed, dispatched
+local scope, partial, versions, throttle, census, lastAttempt, directed, dispatched, waitingSince
 local startRaidCheck, raidCensus
 
 local function key(week,id) return week.."/"..id end
@@ -586,7 +586,7 @@ function G.CheckVersions(raid,targets)
         if count==0 then return false end
     elseif not G.Send("V",{nonce}) then return false,"Could not queue the version check." end
     R.db.versionScanAt=R.Now()
-    raidCensus,census,versions,directed,dispatched=nil,nonce,{},selected,nil
+    raidCensus,census,versions,directed,dispatched,waitingSince=nil,nonce,{},selected,nil,R.Now()
     return true
 end
 -- Queue admission does not prove the client accepted a message. Begin
@@ -597,6 +597,7 @@ function G.VersionDispatched(nonce,target)
     dispatched=dispatched or {}
     if target then dispatched[R.Key(target)]=target end
     if first then
+        waitingSince=R.Now()
         versions[R.Key(G.Me())]=R.version
         if G.PresenceCheck then G.PresenceCheck(false,target and dispatched or nil) end
     elseif G.PresenceInclude and target then G.PresenceInclude(target) end
@@ -622,7 +623,7 @@ function G.OnPacket(kind,f,sender,channel)
     if channel=="GUILD" then
         if kind=="Q" and #f==0 then return sync(sender) end
     elseif channel=="WHISPER" then
-        if kind=="W" and census and #f==2 and f[1]==census and R.Now()-tonumber(census)<=60
+        if kind=="W" and census and #f==2 and f[1]==census and R.Now()-waitingSince<60
             and (not G.PresenceCheck or dispatched and (not directed or dispatched[R.Key(sender)]==sender))
             and not versions[R.Key(sender)]
             and type(f[2])=="string" and #f[2]<=32 and f[2]:match("^[%w_.+-]+$") and f[2]:find("%d") then

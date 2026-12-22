@@ -254,4 +254,20 @@ assert(transport.CheckVersions(false,{[first:lower()]=first,[other:lower()]=othe
 advance(62)
 assert(transport.VersionHistory()[first:lower()].checked==previously)
 assert(transport.VersionHistory()[other:lower()].status=="No reply")
+-- A busy queue delays a query. Measure the reply window from dispatch.
+advance(600)
+local busyNonce
+C_ChatInfo.SendAddonMessage=function(_,text)
+    if text:match("^V~") then busyNonce=text:sub(3) end
+    return 0
+end
+for i=1,50 do assert(transport.Send("Q",{})) end
+assert(transport.CheckVersions())
+advance(61)
+assert(busyNonce and transport.VersionHistory()[first:lower()].status=="Checking")
+listener(nil,"CHAT_MSG_ADDON","RR2LML","W~"..busyNonce.."~3.5","WHISPER",first)
+assert(transport.VersionHistory()[first:lower()].version=="3.5","delivery time lost in the queue")
+advance(11)
+listener(nil,"CHAT_MSG_ADDON","RR2LML","W~"..busyNonce.."~9.0","WHISPER",other)
+assert(transport.VersionHistory()[other:lower()].status=="No reply")
 print("Presence OK: durable positives, ten-minute guard, partial dispatch, cancellations, guests and expiry")
