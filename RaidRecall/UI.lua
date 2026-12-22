@@ -39,6 +39,7 @@ local function fit(f,txt,size,c,w)
         if width>w then font(f,math.max(11,math.floor(size*w/width)),c) end
     end
 end
+R.FitLabel=fit
 -- Children stay with the parent that owns their draw layer. No global reparenting.
 local function take(p,kind,make)
     local pool=p.rrPool

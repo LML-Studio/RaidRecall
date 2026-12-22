@@ -21,6 +21,7 @@ function R.Raw(value) return raw..stringValue(value) end
 -- Each row contains French, Spanish, German, Brazilian Portuguese, Russian,
 -- simplified Chinese and traditional Chinese, in that order.
 local phrases = {
+    ["Preference"] = {"Souhait","Preferencia","Wunsch","Preferência","Желание","意向","意願"},
     ["One check per 10 minutes."] = {"Un contrôle toutes les 10 minutes.","Un control cada 10 minutos.","Eine Prüfung alle 10 Minuten.","Uma verificação a cada 10 minutos.","Одна проверка в 10 минут.","每10分钟可检查一次。","每10分鐘可檢查一次。"},
     ["Check returning players"] = {"Vérifier les joueurs de retour","Verificar al reconectar","Rückkehrer prüfen","Verificar ao reconectar","Проверка при входе","检查重新上线的玩家","檢查重新上線的玩家"},
     ["The leader reviews your seat after withdrawal."] = {"Le responsable reverra ta place après le retrait.","El líder revisará tu plaza al retirarte.","Die Leitung prüft deinen Platz nach dem Rückzug.","O líder revisará sua vaga após a desistência.","После отказа лидер проверит ваше место.","退出后团长将核对席位。","退出後團長將核對席位。"},

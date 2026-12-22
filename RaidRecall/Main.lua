@@ -239,7 +239,7 @@ local function transition(f,t)
     local still=R.db.settings.still
     if not f.seal then
         local badge=CreateFrame("Frame",nil,f)
-        badge:SetPoint("TOPLEFT",f,"TOPLEFT",571,-6)
+        badge:SetPoint("TOPLEFT",f,"TOPLEFT",487,-6)
         badge:SetSize(321,48)
         badge.flash=R.Art(badge,"Gleam",0,0,321,48,C.green,.39)
         badge.mark=R.Art(badge,"Seal",22,3,42,42)
@@ -247,7 +247,7 @@ local function transition(f,t)
         f.seal=badge
     end
     local badge=f.seal
-    badge.text:SetText(R.Title(t).."   /   "..L("Full"))
+    R.FitLabel(badge.text,R.Title(t).."   /   "..L("Full"),17,C.green,246)
     badge.age=0
     badge:SetAlpha(still and 1 or 0)
     if still then badge.mark:SetSize(42,42) badge.flash:SetAlpha(.3) end
@@ -272,8 +272,8 @@ local function create()
     local f=R.NewWindow("RaidRecallPlanner",1040,569,"Raid Recall","main")
     R.main=f
     f.caption:SetWidth(158)
-    R.Text(f,"ROSTER  &  RECRUITMENT",239,15,313,37,14,C.gold)
-    f.buildLabel=R.Text(f,R.version,694,15,223,37,13,C.muted,"RIGHT")
+    R.Text(f,"ROSTER  &  RECRUITMENT",239,15,242,37,14,C.gold)
+    f.buildLabel=R.Text(f,R.version,814,15,103,37,13,C.muted,"RIGHT")
     f:HookScript("OnHide",function(self)
         if R.CancelRosterMove then R.CancelRosterMove() end
         previous,remaining=nil,nil
@@ -293,7 +293,7 @@ function R.Render()
     f.shell:SetAlpha(R.db.settings.opaque and 1 or .96)
     local t=R.Team()
     R.db.page=R.Page(R.db.page,t.id)
-    f.buildLabel:SetText(G.dev and L("Local preview") or R.version)
+    R.FitLabel(f.buildLabel,G.dev and L("Local preview") or R.version,13,C.muted,103)
     if f.seal and (previous~=t or R.Count(t)<t.cap) then
         f.seal:SetScript("OnUpdate",nil)
         f.seal:Hide()

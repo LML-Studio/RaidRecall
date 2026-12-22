@@ -255,6 +255,19 @@ RaidRecallDialog.body.fieldOrder[1]:SetText("Ena North")
 press("Save")
 assert(R.main.seal:IsShown() and R.main.seal.alpha==1)
 render("stillRoster",true)
+for _,locale in ipairs({"frFR","esES"}) do
+    R.main.seal:run("OnUpdate",3)
+    R.Assign(R.Team(),40,{role="Healer",spec="Restoration",class="Shaman"})
+    R.db.settings.locale=locale
+    R.Render()
+    R.Assign(R.Team(),40,{name="Ena North",role="Healer",spec="Restoration",class="Shaman"})
+    R.Render()
+    local seal=R.main.seal
+    assert(seal:IsShown() and seal.x+seal.text.x+seal.text.w<R.main.buildLabel.x)
+    render("seal"..locale)
+end
+R.db.settings.locale="enUS"
+R.Render()
 UIParent:SetSize(1440,900)
 R.Align()
 R.main.seal:run("OnUpdate",3)
@@ -372,6 +385,7 @@ do
     press("Cancel")
     press("Leader preview")
     assert(G.Manage(5) and not G.Can(5) and not G.IsGM())
+    assert(R.main.content.rrPool.button[5].rrPool.text[3].text=="2 open")
     render("leader")
     press("Signups   1")
     render("applications")
@@ -386,6 +400,12 @@ do
     assert(R.Team().sample.planned==19)
     press("Member preview")
     assert(R.Team().response.status=="Core")
+    assert(R.main.content.rrPool.button[5].rrPool.text[3].text=="1 open")
+    R.db.settings.locale="frFR"
+    R.Render()
+    render("acceptedFR")
+    R.db.settings.locale="enUS"
+    R.Render()
     press("Exit preview")
     assert(not G.dev and R.db==initial and R.db==RaidRecallDB and R.Count(R.Team())==0)
     assert(not R.Team().sample and not R.Team().response)
@@ -454,6 +474,9 @@ do
     press("Guild reminder")
     assert(R.HasModal())
     R.CloseModal()
+    for i=1,18 do R.Assign(R.Team(),i,{name="Raider "..i,role="DPS",here=i<=14}) end
+    R.Assign(R.Team(),19,{role="Tank"})
+    R.Assign(R.Team(),20,{role="Healer",class="Shaman",spec="Restoration"})
     press("Publish")
     press("Publish")
     assert(G.Board(R.db.week,5) and not G.Board(R.db.week,5).referrals)

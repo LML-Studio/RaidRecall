@@ -227,9 +227,9 @@ local function applications(t,post)
             for i=(page-1)*5+1,math.min(page*5,#entries) do
                 local e=entries[i]
                 local row=R.Panel(p,0,43+(i-1)%5*64,802,60,"112c3d",.9)
-                R.Text(row,R.Raw(e.name),11,3,266,26,17,C.light)
+                R.Text(row,R.Raw(e.name),11,3,190,26,17,C.light)
                 R.Text(row,vacancy(e),11,29,354,24,14,C.muted)
-                R.Text(row,e.preference,265,5,105,23,15,C.gold,"RIGHT")
+                R.Text(row,L("Preference").."  ·  "..L(e.preference),208,5,168,23,15,C.gold,"RIGHT")
                 local function choose(choice)
                     if board(t)~=post or not owner(post) or t~=R.Team() or e.status~="Received" then
                         return R.Toast("Review the current posting.")
@@ -438,6 +438,7 @@ local function details(p,t,post,lead)
     elseif post then
         local e=mine(t,post)
         local label=e and L(e.preference).."   ·   "..L(e.status) or L("Choose your placement")
+        if e and (e.status=="Core" or e.status=="Bench") then label=L("Your status").."   ·   "..L(e.status) end
         if e and e.status=="Withdrawn" then label=L("Withdrawn").."  ·  "..L("The leader reviews your seat after withdrawal.") end
         R.Text(panel,label,16,271,472,34,17,C.green,"CENTER")
         R.Button(panel,e and "My signup" or "Sign up",14,318,482,43,function() signup(t,post) end,"gold")
@@ -458,9 +459,9 @@ function R.views.community(p,t)
         if v then
             R.Text(row,v.date:sub(6).."  "..v.time,215,1,135,43,15,C.light)
             local n=v.cap-v.planned
-            local e=mine(team,v)
-            local label=e and L(e.status) or n==0 and L("Full") or n.." "..L("open")
-            R.Text(row,label,349,1,151,43,16,e and C.blue or n==0 and C.green or C.gold,"RIGHT")
+            local label=n==0 and L("Full") or n.." "..L("open")
+            if n==1 and L("open")=="libres" then label="1 libre" end
+            R.Text(row,label,349,1,151,43,16,n==0 and C.green or C.gold,"RIGHT")
         else R.Text(row,"Not announced",215,1,284,43,15,C.muted,"RIGHT") end
     end
     details(p,t,post,lead)
