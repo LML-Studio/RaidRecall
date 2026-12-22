@@ -476,7 +476,7 @@ local function details(p,t,post,lead,announced)
         if G.dev then
             R.Text(panel,"Waiting for a shared raid",18,224,484,32,13,C.muted,"CENTER")
         else
-            R.Button(panel,"Retry sync",172,225,176,34,sync,"link")
+            R.Button(panel,"Retry sync",172,225,176,34,sync,"active")
         end
         return
     end
@@ -554,7 +554,9 @@ function R.views.community(p,t)
         y=y+36
     end
     details(p,t,post,lead,announced)
-    R.Rule(p,0,384,1040,1,C.muted,.17)
+    if G.dev or post or lead or G.lastError or not R.db.settings.noReferrals then
+        R.Rule(p,0,384,1040,1,C.muted,.17)
+    end
     if G.dev then
         R.Text(p,"No messages leave this preview.",10,387,1024,32,13,C.muted)
     else

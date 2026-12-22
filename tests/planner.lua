@@ -35,6 +35,7 @@ function UI:SetVertexColor(...) self.rgb={...} end
 function UI:SetColorTexture(r,g,b,a) self.rgb={r,g,b} self.alpha=a end
 UI.SetTextColor=UI.SetVertexColor
 function UI:SetBlendMode(m) self.blend=m end
+function UI:SetTexCoord(u,v,t,b) self.uv={u,v,t,b} end
 function UI:SetTexture(path) self.image=path:match("([^\\]+)$") end
 function UI:SetAlpha(a) self.alpha=a end
 function UI:SetScript(k,fn) self.scripts[k]=fn end
@@ -164,6 +165,10 @@ assert(not banner.pressed:IsShown())
 banner:run("OnClick","LeftButton")
 assert(R.db.team==6 and R.db.page=="roster")
 render("roster")
+local checked=find("In")
+local before=table.concat(checked.label.rgb,",")
+checked:run("OnEnter") checked:run("OnLeave")
+assert(before==table.concat(checked.label.rgb,","),"Hover must restore attendance color")
 press("Paste list")
 assert(RaidRecallDialog:IsVisible())
 render("paste")
@@ -372,6 +377,17 @@ do
         R.Go(v,5)
         assert(R.db.page=="community" and not pcall(find,"Recruitment"))
     end
+    local function previewWindow()
+        local originalScale=initial.windows.main.scale
+        local previous=R.main:GetScale()
+        press("-")
+        assert(R.main:GetScale()<previous and initial.windows.main.scale==originalScale)
+        R.main.grip:run("OnDragStart")
+        R.main.grip:run("OnDragStop")
+        assert(R.db.windows.main.x and R.db.windows.main~=initial.windows.main)
+        R.Align(true)
+    end
+    previewWindow()
     render("member")
     -- Physical footprint stays consistent when the global UI scale changes.
     local lw,lh=UIParent:GetWidth(),UIParent:GetHeight()
@@ -390,6 +406,9 @@ do
             if previousWidth then assert(math.abs(width-previousWidth)<1) end
             previousWidth=width
             if scale==1 then render("member"..height) end
+            for i=1,30 do press("-") end
+            assert(R.main:GetWidth()*R.main:GetEffectiveScale()>=width*.799)
+            R.Align(true)
         end
     end
     GetPhysicalScreenSize=nil
@@ -399,6 +418,21 @@ do
     R.Align()
     press("Restoration Shaman  /  Healer")
     render("signup")
+    R.CloseModal()
+    UIParent:SetSize(3840,2160)
+    R.Align()
+    press("Restoration Shaman  /  Healer")
+    local box=RaidRecallDialog.body.fieldOrder[1]
+    local text=box:GetText()
+    local canvas=RaidRecallDialog.canvas
+    for _,dims in ipairs({{3840,2160},{840,532},{1920,1080}}) do
+        UIParent:SetSize(dims[1],dims[2])
+        frames[2]:run("OnEvent","UI_SCALE_CHANGED")
+        assert(canvas:GetWidth()*canvas:GetScale()<dims[1] and canvas:GetHeight()*canvas:GetScale()<dims[2])
+        assert(R.HasModal() and RaidRecallDialog.body.fieldOrder[1]==box and box:GetText()==text)
+    end
+    UIParent:SetSize(lw,lh)
+    R.Align()
     press("Core")
     press("Send signup")
     assert(R.Team().response.status=="Received")
@@ -410,6 +444,7 @@ do
     press("Leader preview")
     assert(G.Manage(5) and not G.Can(5) and not G.IsGM())
     assert(R.main.content.rrPool.button[5].rrPool.text[3].text=="2 open")
+    previewWindow()
     render("leader")
     press("Signups   1")
     render("applications")

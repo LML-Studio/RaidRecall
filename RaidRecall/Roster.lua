@@ -629,7 +629,10 @@ local function seatButton(p, t, index, buttons, x, y, width, height)
         local attendanceButton = R.Button(p, s.here and "In" or "+", x + width - 36, y, 36, height, function()
             if s.here then attendance(ref) else mark(ref, "Present") end
         end, s.here and "link" or "quiet", s.here and "Review attendance" or "Check in this player")
-        if s.here and attendanceButton.label.SetTextColor then attendanceButton.label:SetTextColor(.47,.90,.80) end
+        if s.here and attendanceButton.label.SetTextColor then
+            attendanceButton.idleColor="78e6cc"
+            attendanceButton.label:SetTextColor(120/255,230/255,204/255)
+        end
     end
 end
 

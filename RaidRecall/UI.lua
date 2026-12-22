@@ -114,6 +114,14 @@ function R.Art(p,file,x,y,w,h,c,alpha)
     local t=take(p,"texture",function(parent) return parent:CreateTexture(nil,"BACKGROUND") end)
     t:SetTexture(R.media..file..".tga")
     position(t,p,x,y,w,h)
+    -- The three original raid paintings are 512 x 256. Crop to cover.
+    if t.SetTexCoord then
+        local u,v=1,1
+        if file:match("^Raid[123]$") then
+            u,v=math.min(1,w/(2*h)),math.min(1,2*h/w)
+        end
+        t:SetTexCoord(.5-u/2,.5+u/2,.5-v/2,.5+v/2)
+    end
     tint(t,c or "ffffff",alpha)
     return t
 end
@@ -389,10 +397,15 @@ local function nativeScale(h)
     return target/ui
 end
 local function align(f)
-    local saved=R.db.windows[f.key] or {}
+    local saved=R.db.windows[f.key]
+    if not saved then
+        saved=f.key=="dock" and {x=UIParent:GetWidth()*.33,y=UIParent:GetHeight()*.28} or {}
+        R.db.windows[f.key]=saved
+    end
     local w,h=UIParent:GetWidth(),UIParent:GetHeight()
-    local scale=math.min((w-12)/f:GetWidth(),(h-12)/f:GetHeight(),clamp(tonumber(saved.scale) or nativeScale(h),.36,3))
-    scale=math.max(.1,scale)
+    local fit=math.min((w-12)/f:GetWidth(),(h-12)/f:GetHeight())
+    local standard=math.min(fit,nativeScale(h))
+    local scale=math.max(.1,clamp(tonumber(saved.scale) or standard,standard*.8,fit))
     f:SetScale(scale)
     f:ClearAllPoints()
     local dx=math.max(0,(w/scale-f:GetWidth())*.5)
@@ -406,14 +419,22 @@ local function remember(f)
     if x and cx then saved.x,saved.y=x*f:GetScale()-cx,y*f:GetScale()-cy end
 end
 local function zoom(f,scale)
-    R.db.windows[f.key].scale=clamp(scale,.36,3)
+    R.db.windows[f.key].scale=scale
     align(f)
+    R.db.windows[f.key].scale=f:GetScale()
+end
+local modal,toast
+local function fitDialog(f)
+    f:SetScale(math.min(R.main and R.main:GetScale() or 1,
+        (UIParent:GetWidth()-16)/f:GetWidth(),(UIParent:GetHeight()-16)/f:GetHeight()))
 end
 function R.Align(reset)
     for _,f in ipairs(windows) do
-        if reset then R.db.windows[f.key]={} end
+        if reset then R.db.windows[f.key]=nil end
         align(f)
     end
+    if modal and modal:IsShown() then fitDialog(modal.canvas) end
+    if toast and toast:IsShown() then toast:SetScale(math.min(1,UIParent:GetWidth()/632)) end
 end
 function R.NewWindow(name,w,h,title,key)
     local f=CreateFrame("Frame",name,UIParent)
@@ -474,7 +495,6 @@ function R.NewWindow(name,w,h,title,key)
     resize:SetScript("OnHide",finishResize)
     resize:SetScript("OnDragStop",finishResize)
     resize:SetScript("OnLeave",function(self) if not self.resizing then endHover(self) end end)
-    R.db.windows[key]=R.db.windows[key] or (key=="dock" and {x=UIParent:GetWidth()*.33,y=UIParent:GetHeight()*.28} or {})
     if main then
         -- A second drag surface remains reachable when the tab strip is full.
         local rail=CreateFrame("Frame",nil,f)
@@ -496,7 +516,6 @@ function R.NewWindow(name,w,h,title,key)
     return f
 end
 
-local modal,toast
 function R.CloseModal()
     if modal then
         modal:Hide()
@@ -535,7 +554,7 @@ function R.Modal(title,w,h,build)
     end
     local f=modal.canvas
     f:SetSize(w+56,h+86)
-    f:SetScale(math.min(R.main and R.main:GetScale() or 1.0,(UIParent:GetWidth()-16)/(w+56),(UIParent:GetHeight()-16)/(h+86)))
+    fitDialog(f)
     position(modal.title,f,28,13,w-47,36)
     fit(modal.title,R.L(title),17,C.gold,w-47)
     position(modal.exit,f,w-4,15,32,30)

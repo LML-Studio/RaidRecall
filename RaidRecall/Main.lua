@@ -224,8 +224,10 @@ local function header(p,t)
     R.Text(p,weeks.."   –   "..R.Date(weeks,6):sub(6),27,50,154,28,13,C.light,"CENTER")
     R.Button(p,">",182,50,28,28,function() R.SetWeek(R.Date(weeks,7)) end,"link","Next week")
     R.Button(p,"This week",219,50,129,28,function() R.SetWeek(R.ThisWeek()) end,weeks==R.ThisWeek() and "quiet" or "link")
-    R.Rule(p,355,57,1,14,C.muted,.29)
-    R.Text(p,"Server time",370,50,160,28,12,C.muted)
+    if db.page~="week" and db.page~="community" then
+        R.Rule(p,355,57,1,14,C.muted,.29)
+        R.Text(p,"Server time",370,50,160,28,12,C.muted)
+    end
     if db.page=="community" then
         R.BoardTools(p,t)
     elseif db.page=="week" then
